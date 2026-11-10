@@ -9,6 +9,8 @@ declare(strict_types=1);
 namespace Frootbox\Core\Tests;
 
 use Frootbox\Core\Application;
+use Frootbox\Core\Cache\CacheFolder;
+use Frootbox\Core\Cache\DeployedCode;
 use Frootbox\Core\Config\Config;
 use Frootbox\Core\Config\ConfigLoader;
 use Frootbox\Core\Config\Environment;
@@ -43,6 +45,8 @@ use Psr\Http\Message\ResponseInterface;
 #[CoversClass(RoutingMiddleware::class)]
 #[CoversClass(WelcomeHandler::class)]
 #[CoversClass(ProjectPaths::class)]
+#[CoversClass(DeployedCode::class)]
+#[CoversClass(CacheFolder::class)]
 #[UsesClass(Config::class)]
 #[UsesClass(ConfigLoader::class)]
 #[UsesClass(Environment::class)]
@@ -162,6 +166,23 @@ final class ApplicationTest extends TestCase
         $files = glob($this->project->root . '/var/cache/container/CompiledContainer*.php');
         self::assertIsArray($files);
         self::assertCount(1, $files);
+    }
+
+    public function testProductionDropsTemplatesCompiledBeforeAnUpload(): void
+    {
+        $this->application('prod');
+
+        self::assertNotNull($this->project);
+        $stale = $this->project->root . '/var/cache/twig/ab/template.php';
+        @mkdir(\dirname($stale), 0o775, true);
+        file_put_contents($stale, '<?php // compiled before');
+
+        Application::fromProjectRoot($this->project->root, ['APP_ENV' => 'prod']);
+        self::assertFileExists($stale, 'Same code, the cache stays.');
+
+        file_put_contents($this->project->root . '/BUILD', "website-20261110-071131\n");
+        Application::fromProjectRoot($this->project->root, ['APP_ENV' => 'prod']);
+        self::assertFileDoesNotExist($stale);
     }
 
     private function application(string $environment): Application

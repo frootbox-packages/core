@@ -14,6 +14,7 @@ use Frootbox\Core\Action\Context;
 use Frootbox\Core\Action\CurrentContext;
 use Frootbox\Core\Auth\AuthenticationMiddleware;
 use Frootbox\Core\Backup\RestoreLock;
+use Frootbox\Core\Cache\DeployedCode;
 use Frootbox\Core\Config\ConfigException;
 use Frootbox\Core\Config\ConfigLoader;
 use Frootbox\Core\Config\TimeZone;
@@ -94,7 +95,14 @@ final readonly class Application
         TimeZone::apply($config);
 
         $sources ??= [new ComposerSource($paths->root . '/vendor', $paths->root . '/extensions')];
-        $extensions = ExtensionLoader::discover($sources, $paths, useCache: !$config->environment->isDevelopment());
+        $production = !$config->environment->isDevelopment();
+
+        if ($production) {
+            // New code after an upload or composer update, no stale templates (decision 0366).
+            DeployedCode::check($sources, $paths);
+        }
+
+        $extensions = ExtensionLoader::discover($sources, $paths, useCache: $production);
 
         return new self(ContainerFactory::create($config, $paths, $extensions, ExtensionLoader::boot($extensions)));
     }
