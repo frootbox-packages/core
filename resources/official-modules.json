@@ -45,6 +45,11 @@
         "description": "The team, contact persons and locations with address, opening hours and a map, each with drafts"
     },
     {
+        "name": "frootbox/price-lists",
+        "title": "Price lists",
+        "description": "Price lists in the style of a menu with sections, items and up to four prices each, drafts and a block for any theme"
+    },
+    {
         "name": "frootbox/search",
         "title": "Site search",
         "description": "Visitors find published pages, articles, events and more on the website"
