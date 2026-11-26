@@ -29,6 +29,7 @@ use Frootbox\Core\ObjectField\MarkedObjects;
 use Frootbox\Core\Preview\PreviewAccess;
 use Frootbox\Core\Schedule\Scheduler;
 use Frootbox\Core\Url\NotFoundLog;
+use Frootbox\Core\Url\QueryRedirects;
 use Frootbox\Core\Url\Resolution;
 use Frootbox\Core\Url\UrlPath;
 use Frootbox\Core\Url\UrlResolver;
@@ -91,6 +92,15 @@ final readonly class PageHandler implements RequestHandlerInterface
         $editing = $installed && ($preview || $this->wantsEditMode($request));
         $this->service(EditMode::class)->set($editing);
         $this->service(MarkedObjects::class)->clear();
+
+        // Old addresses with a query, e.g. the product links of an old shop (decision 0372).
+        if ($installed && !$editing && 'GET' === $request->getMethod() && '' !== $uri->getQuery()) {
+            $location = $this->service(QueryRedirects::class)->location($path, $request->getQueryParams());
+
+            if (null !== $location) {
+                return $this->responses->createResponse(301)->withHeader('Location', $location);
+            }
+        }
 
         if ($installed) {
             $this->service(Scheduler::class)->runIfDue();
