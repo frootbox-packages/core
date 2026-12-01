@@ -42,9 +42,17 @@ final class OidcException extends ActionException
         return new self(new Message('Your account on this website is locked.'));
     }
 
-    public static function ranksHigher(string $title): self
+    /**
+     * The role the provider gives is named in the template, so the
+     * backend translates it with the rest.
+     */
+    public static function ranksHigher(string $title, string $role): self
     {
-        return new self(new Message('Your account has more rights here than {provider} may give. Sign in with your password.', ['provider' => $title]));
+        return new self(new Message(match ($role) {
+            'editor' => '{provider} only gives you the role Editor here, your account ranks higher. Give yourself a higher role for this website in {provider}, or sign in with your password.',
+            'admin' => '{provider} only gives you the role Administrator here, your account ranks higher. Give yourself a higher role for this website in {provider}, or sign in with your password.',
+            default => 'Your account has more rights here than {provider} may give. Sign in with your password.',
+        }, ['provider' => $title]));
     }
 
     public static function emailTaken(string $title): self

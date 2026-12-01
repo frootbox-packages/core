@@ -207,7 +207,7 @@ final class HubLoginTest extends NotesTestCase
             $this->signIn();
             self::fail('The hub opened a superuser with admin.');
         } catch (OidcException $error) {
-            self::assertStringContainsString('more rights here than', $error->getMessage());
+            self::assertStringContainsString('only gives you the role Administrator here', $error->getMessage());
         }
 
         $this->runner()->run(new SwitchHub(maxRole: 'superuser'));

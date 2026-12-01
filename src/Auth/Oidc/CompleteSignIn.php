@@ -129,7 +129,7 @@ final readonly class CompleteSignIn implements Action
             } elseif (!$user->active) {
                 throw OidcException::blocked();
             } elseif ($assignments->globalLevel($user->id) > $limit->level($role)) {
-                throw OidcException::ranksHigher($provider->title);
+                throw OidcException::ranksHigher($provider->title, $role);
             }
         }
 
