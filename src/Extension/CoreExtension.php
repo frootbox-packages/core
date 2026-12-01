@@ -285,6 +285,7 @@ use Frootbox\Core\Tag\ListTags;
 use Frootbox\Core\Tag\MergeTags;
 use Frootbox\Core\Tag\TagOptions;
 use Frootbox\Core\Tag\UpdateTag;
+use Frootbox\Core\Theme\ForgetExtensionFonts;
 use Frootbox\Core\Theme\ListIcons;
 use Frootbox\Core\Theme\SiteIcon;
 use Frootbox\Core\Theme\SiteIconHandler;
@@ -453,6 +454,8 @@ final class CoreExtension implements Extension
         $registry->undoCheck(NavigationUndoCheck::class);
 
         $registry->listen(ActionExecuted::class, ClearPageCache::class);
+        // An action may have imported or removed a font (decision 0375).
+        $registry->listen(ActionExecuted::class, ForgetExtensionFonts::class);
 
         // The global search of the CMS (decision 0214).
         $registry->query(Search::class);

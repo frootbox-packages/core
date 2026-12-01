@@ -19,10 +19,12 @@ use Frootbox\Core\Extension\Extensions;
 final readonly class ThemeChain
 {
     /**
-     * @param list<Theme>         $themes Active theme first
-     * @param array<string, Font> $added  Fonts of extensions by key (decision 0252)
+     * @param list<Theme>         $themes     Active theme first
+     * @param array<string, Font> $added      Fonts of extensions by key (decision 0252)
+     * @param ExtensionFonts|null $extensions Fonts of extensions read when needed, also those
+     *                                        imported after the chain was built (decision 0375)
      */
-    public function __construct(public array $themes = [], public array $added = []) {}
+    public function __construct(public array $themes = [], public array $added = [], public ?ExtensionFonts $extensions = null) {}
 
     /**
      * The same themes with fonts of extensions (decision 0252); a font of
@@ -32,7 +34,16 @@ final readonly class ThemeChain
      */
     public function withFonts(array $fonts): self
     {
-        return new self($this->themes, [...$this->added, ...array_column($fonts, null, 'key')]);
+        return new self($this->themes, [...$this->added, ...array_column($fonts, null, 'key')], $this->extensions);
+    }
+
+    /**
+     * The same themes with the fonts of extensions as they are when
+     * asked, not when the chain was built (decision 0375).
+     */
+    public function withExtensionFonts(ExtensionFonts $fonts): self
+    {
+        return new self($this->themes, $this->added, $fonts);
     }
 
     public static function resolve(Extensions $extensions, ?string $active): self
@@ -180,7 +191,7 @@ final readonly class ThemeChain
      */
     public function fonts(): array
     {
-        $fonts = [...Font::system(), ...$this->added];
+        $fonts = [...Font::system(), ...$this->extensions?->fonts() ?? [], ...$this->added];
 
         foreach (array_reverse($this->themes) as $theme) {
             $fonts = [...$fonts, ...$theme->fonts];
