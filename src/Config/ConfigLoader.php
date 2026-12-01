@@ -43,6 +43,23 @@ final class ConfigLoader
     }
 
     /**
+     * APP_ENV as far as it can be read, for a configuration that failed to
+     * load (decision 0374): production unless dev is set for sure.
+     *
+     * @param array<string, string> $serverEnvironment
+     */
+    public static function environment(ProjectPaths $paths, array $serverEnvironment = []): Environment
+    {
+        try {
+            $env = [...self::readDotenv($paths->root . '/.env'), ...$serverEnvironment];
+        } catch (\Throwable) {
+            $env = $serverEnvironment;
+        }
+
+        return Environment::tryFrom($env['APP_ENV'] ?? '') ?? Environment::Production;
+    }
+
+    /**
      * @return array<string, string>
      */
     private static function readDotenv(string $file): array

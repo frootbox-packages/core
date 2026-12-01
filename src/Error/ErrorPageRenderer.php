@@ -49,6 +49,8 @@ final class ErrorPageRenderer
             // The password of a page (decision 0358).
             $title = 'Geschützte Seite';
             $body = '<p>Diese Seite ist nur mit Passwort zugänglich.</p>' . $this->passwordForm($throwable, true, PagePasswords::FIELD);
+        } elseif ($throwable instanceof SetupError) {
+            [$title, $body] = $this->setup($throwable, $showDetails);
         }
 
         if ($showDetails) {
@@ -118,6 +120,30 @@ final class ErrorPageRenderer
             <button type="submit">Weiter</button>
             </form>
             HTML;
+    }
+
+    /**
+     * Title and text when the website cannot start (decision 0374). File
+     * names only, never a value of the configuration: the page is public.
+     *
+     * @return array{string, string}
+     */
+    private function setup(SetupError $error, bool $showDetails): array
+    {
+        return match ($error->reason) {
+            SetupError::ENV_LIVE => [
+                'Diese Website ist fast fertig',
+                '<p>Im Ordner der Website, neben <code>public/</code>, liegt <code>.env.live</code>. Benenne sie in <code>.env</code> um, dann läuft die Website. Mehr steht in <code>DEPLOY.md</code>.</p>',
+            ],
+            SetupError::ENV_MISSING => [
+                'Diese Website ist noch nicht eingerichtet',
+                '<p>Im Ordner der Website, neben <code>public/</code>, fehlt die Datei <code>.env</code> mit der Datenbank und dem Schlüssel der Website. Lade die <code>.env</code> der Website hoch oder richte sie mit <code>php bin/frootbox install</code> ein.</p>',
+            ],
+            default => [
+                'Die Konfiguration der Website hat einen Fehler',
+                $showDetails ? '' : '<p>Der Grund steht im Fehlerprotokoll von PHP.</p>',
+            ],
+        };
     }
 
     private function escape(string $value): string

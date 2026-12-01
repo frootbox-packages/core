@@ -20,6 +20,7 @@ use Frootbox\Core\Config\ConfigLoader;
 use Frootbox\Core\Config\TimeZone;
 use Frootbox\Core\Container\ContainerFactory;
 use Frootbox\Core\Error\ErrorMiddleware;
+use Frootbox\Core\Error\SetupError;
 use Frootbox\Core\Extension\ExtensionLoader;
 use Frootbox\Core\Extension\Source\ComposerSource;
 use Frootbox\Core\Extension\Source\ExtensionSource;
@@ -54,7 +55,8 @@ use UnexpectedValueException;
 /**
  * Starts an installation and answers requests.
  *
- * public/index.php only calls Application::fromProjectRoot(...)->run().
+ * public/index.php only calls Application::serve(), older websites
+ * Application::fromProjectRoot(...)->run().
  */
 final readonly class Application
 {
@@ -105,6 +107,31 @@ final readonly class Application
         $extensions = ExtensionLoader::discover($sources, $paths, useCache: $production);
 
         return new self(ContainerFactory::create($config, $paths, $extensions, ExtensionLoader::boot($extensions)));
+    }
+
+    /**
+     * Entry point of public/index.php: boots the website and answers the
+     * request. A configuration that is missing or wrong, e.g. no .env
+     * after an upload, gets a page that says what to do instead of an
+     * empty 500, and its reason in the error log of PHP (decision 0374).
+     *
+     * @param array<string, string>|null $serverEnvironment Defaults to the real environment (getenv()).
+     */
+    public static function serve(string $projectRoot, ?array $serverEnvironment = null): void
+    {
+        $serverEnvironment ??= getenv();
+
+        try {
+            $application = self::fromProjectRoot($projectRoot, $serverEnvironment);
+        } catch (ConfigException $error) {
+            $paths = new ProjectPaths($projectRoot);
+            error_log($error->getMessage());
+            new ResponseEmitter()->emit(SetupError::of($paths, $error)->response(ConfigLoader::environment($paths, $serverEnvironment)->isDevelopment()));
+
+            return;
+        }
+
+        $application->run();
     }
 
     /**
