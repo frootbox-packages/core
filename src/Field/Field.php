@@ -30,6 +30,26 @@ final readonly class Field
         public string $placeholder = '',
     ) {}
 
+    /**
+     * The same field with further settings, e.g. other sizes of an image.
+     *
+     * @param array<string, mixed> $settings
+     */
+    public function with(array $settings): self
+    {
+        return new self($this->name, $this->type, $this->label, $this->description, $this->optional, [...$this->settings, ...$settings], $this->fields, $this->placeholder);
+    }
+
+    /**
+     * The same field with other fields of its entries.
+     *
+     * @param array<string, Field> $fields
+     */
+    public function withFields(array $fields): self
+    {
+        return new self($this->name, $this->type, $this->label, $this->description, $this->optional, $this->settings, $fields, $this->placeholder);
+    }
+
     public function setting(string $key, mixed $default = null): mixed
     {
         return $this->settings[$key] ?? $default;

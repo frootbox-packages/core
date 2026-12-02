@@ -40,5 +40,7 @@ final readonly class Definition
         public bool $plugin = false,
         /** Further fields of the objects the view shows (decision 0240) */
         public ?ObjectDefinition $object = null,
+        /** @var array<string, string> Sizes of image fields as a view shows them, by path, e.g. "items.image" (decision 0377) */
+        public array $sizes = [],
     ) {}
 }

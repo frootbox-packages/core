@@ -11,6 +11,7 @@ namespace Frootbox\Core\Component;
 use FilesystemIterator;
 use Frootbox\Core\Extension\ExtensionPackage;
 use Frootbox\Core\Extension\Extensions;
+use Frootbox\Core\Field\Field;
 use Frootbox\Core\Theme\Theme;
 use Frootbox\Core\Theme\ThemeChain;
 use InvalidArgumentException;
@@ -226,6 +227,7 @@ final readonly class ComponentLoader
                 $file,
                 $from,
                 $definition->object,
+                self::sizes($definition->sizes, $fields, $fileWhere, $errors),
             );
         }
 
@@ -516,5 +518,32 @@ final readonly class ComponentLoader
         }
 
         return $data ?? [];
+    }
+
+    /**
+     * The sizes a view gives image fields (decision 0377), each path an
+     * image field of the block or of its list entries, e.g. "items.image".
+     *
+     * @param array<string, string> $sizes
+     * @param array<string, Field>  $fields
+     *
+     * @return array<string, string>
+     */
+    private static function sizes(array $sizes, array $fields, string $where, DefinitionErrors $errors): array
+    {
+        foreach ($sizes as $path => $value) {
+            $dot = strpos($path, '.');
+            $name = false === $dot ? $path : substr($path, 0, $dot);
+            $sub = false === $dot ? null : substr($path, $dot + 1);
+            $field = $fields[$name] ?? null;
+            $field = null === $sub ? $field : ($field?->fields[$sub] ?? null);
+
+            if (null === $field || 'image' !== $field->type) {
+                $errors->add($where, 'sizes.' . $path, 'must name an image field of the block, e.g. "image" or "items.image"');
+                unset($sizes[$path]);
+            }
+        }
+
+        return $sizes;
     }
 }

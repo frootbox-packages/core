@@ -266,7 +266,7 @@ final class ComponentLoaderTest extends TestCase
             'acme/broken: blocks/NoDefault: views/Default.twig is missing. Every block has a variant Default.',
             'acme/broken: blocks/NoTitle/views/Default.twig → title: is required.',
             'acme/broken: blocks/Shared/block.yaml → options: unknown key. Allowed: title, description, group, keywords, widget, plugin, fields, areas, examples, query',
-            'acme/broken: blocks/Shared/views/Default.twig → fields: unknown key. Allowed: title, description, options, object',
+            'acme/broken: blocks/Shared/views/Default.twig → fields: unknown key. Allowed: title, description, options, object, sizes',
             'acme/broken: blocks/lowercase: folder names are PascalCase, e.g. "ImageGallery"',
         ], $errors);
     }
@@ -284,8 +284,43 @@ final class ComponentLoaderTest extends TestCase
         $extensions = new Extensions([...FixtureSite::extensions('base', 'news')->packages, ExtensionPackage::fromManifest('acme/child', $root)]);
 
         self::assertSame([
-            'acme/child: overrides/acme/base/blocks/Teaser/views/Default.twig → fields: unknown key. Allowed: title, description, options, object',
+            'acme/child: overrides/acme/base/blocks/Teaser/views/Default.twig → fields: unknown key. Allowed: title, description, options, object, sizes',
             'acme/child: overrides/acme/base/blocks/Teasr: acme/base has no block "Teasr"',
+        ], $this->errors($extensions, 'acme/child'));
+    }
+
+    public function testAViewGivesImageFieldsItsOwnSizes(): void
+    {
+        $root = $this->project->root . '/child';
+        $this->write($root, [
+            'frootbox.yaml' => "title: Child\ntheme:\n  parent: acme/base\n",
+            'overrides/acme/media/blocks/Gallery/views/Wide.twig' => "{# frootbox\ntitle: Wide\nsizes:\n  cover: 100vw\n  pictures.picture: '(min-width: 48rem) 30rem, 100vw'\n#}\nx",
+        ]);
+        $extensions = new Extensions([...FixtureSite::extensions('base', 'media')->packages, ExtensionPackage::fromManifest('acme/child', $root)]);
+        $components = $this->container('acme/child', $extensions)->get(ComponentLoader::class);
+        self::assertInstanceOf(ComponentLoader::class, $components);
+        $gallery = $this->block($components->load(), 'acme/media/Gallery');
+
+        $wide = $gallery->variant('Wide')->fields($gallery->fields);
+        self::assertSame('100vw', $wide['cover']->setting('sizes'));
+        self::assertSame('16:9', $wide['cover']->setting('ratio'), 'The other settings stay.');
+        self::assertSame('(min-width: 48rem) 30rem, 100vw', $wide['pictures']->fields['picture']->setting('sizes'));
+        self::assertSame('50vw', $gallery->fields['cover']->setting('sizes'), 'The block itself keeps its sizes.');
+        self::assertSame('50vw', $gallery->variant('Default')->fields($gallery->fields)['cover']->setting('sizes'));
+    }
+
+    public function testSizesNameImageFields(): void
+    {
+        $root = $this->project->root . '/child';
+        $this->write($root, [
+            'frootbox.yaml' => "title: Child\ntheme:\n  parent: acme/base\n",
+            'overrides/acme/media/blocks/Gallery/views/Wide.twig' => "{# frootbox\ntitle: Wide\nsizes: { symbol: 100vw, pictures.nothing: 100vw, cover: 100vw }\n#}\nx",
+        ]);
+        $extensions = new Extensions([...FixtureSite::extensions('base', 'media')->packages, ExtensionPackage::fromManifest('acme/child', $root)]);
+
+        self::assertSame([
+            'acme/child: overrides/acme/media/blocks/Gallery/views/Wide.twig → sizes.pictures.nothing: must name an image field of the block, e.g. "image" or "items.image"',
+            'acme/child: overrides/acme/media/blocks/Gallery/views/Wide.twig → sizes.symbol: must name an image field of the block, e.g. "image" or "items.image"',
         ], $this->errors($extensions, 'acme/child'));
     }
 

@@ -293,7 +293,7 @@ final readonly class ComponentRenderer
             ...$this->controllerData($component, $instance, $options),
             'id' => $instance->id,
             'options' => $options,
-            Frame::VARIABLE => new Frame($component, $instance, new Scope($component->fields, $instance->fields, $this->types, $markup, headings: $headings), $depth, $assets, $headings),
+            Frame::VARIABLE => new Frame($component, $instance, new Scope($component->variant($instance->variant)->fields($component->fields), $instance->fields, $this->types, $markup, headings: $headings), $depth, $assets, $headings),
         ]);
 
         return match (true) {

@@ -45,6 +45,7 @@ final class BlockSchema
         'top.examples' => 'Content for the design page, see [examples](#examples).',
         'top.query' => 'The query parameters the block reads, camelCase, e.g. `[page, category]`. The page cache keeps a copy per value; a block with results per input, such as a search, calls `Delivery::withoutCache()`.',
         'top.object' => 'Further fields of the objects the view shows, see [object fields](#object-fields).',
+        'top.sizes' => 'Only in a variant: its own `sizes` for image fields of the block, by the name of the field, an image in a list as `items.image`, e.g. `{ image: 100vw }` for a view across the whole width. The other settings of the field stay.',
         'option.type' => 'What the editor chooses.',
         'option.label' => 'The label in the backend. Without one it comes from the name: `imageHeight` becomes “Image height”.',
         'option.description' => 'A hint below the option.',

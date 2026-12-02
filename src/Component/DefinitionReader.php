@@ -27,7 +27,7 @@ final readonly class DefinitionReader
     public const array FULL_KEYS = ['title', 'description', 'group', 'keywords', 'widget', 'options', 'fields', 'areas', 'examples', 'query', 'plugin', 'object'];
 
     /** Keys of the header of any other view, including views that override. */
-    public const array VARIANT_KEYS = ['title', 'description', 'options', 'object'];
+    public const array VARIANT_KEYS = ['title', 'description', 'options', 'object', 'sizes'];
 
     private const string NAME = '/^[a-z][a-zA-Z0-9]*$/';
 
@@ -50,6 +50,8 @@ final readonly class DefinitionReader
         'query' => ['type' => 'array', 'items' => ['type' => 'string', 'pattern' => '^[a-z][a-zA-Z0-9]*$'], 'uniqueItems' => true],
         // Further fields of the objects the view shows (decisions 0234, 0240).
         'object' => ['type' => ['object', 'array']],
+        // Sizes of image fields as this view shows them, e.g. "items.image" (decision 0377).
+        'sizes' => ['type' => ['object', 'array'], 'additionalProperties' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 300]],
     ];
 
     /** Keys below "object" (decision 0240). */
@@ -153,6 +155,7 @@ final readonly class DefinitionReader
             \is_array($raw['query'] ?? null) ? array_values(array_filter($raw['query'], static fn(mixed $name): bool => \is_string($name) && 1 === preg_match(self::NAME, $name))) : [],
             true === ($raw['plugin'] ?? false),
             $this->object($raw['object'] ?? null, $where, $errors),
+            \is_array($raw['sizes'] ?? null) ? array_filter($raw['sizes'], static fn(mixed $sizes, mixed $path): bool => \is_string($sizes) && \is_string($path), \ARRAY_FILTER_USE_BOTH) : [],
         );
     }
 
