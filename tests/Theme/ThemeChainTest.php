@@ -139,6 +139,21 @@ final class ThemeChainTest extends TestCase
         self::assertSame([], ThemeChain::resolve(new Extensions([self::theme('acme/c', [])]), 'acme/c')->frames(Frame::PLACES));
     }
 
+    public function testChildrenReplaceAndDropFieldsOfTheirParents(): void
+    {
+        // Decisions 0128 and 0386: a child replaces a field of the same name, false drops it.
+        $chain = ThemeChain::resolve(new Extensions([
+            self::theme('acme/a', ['fields' => [
+                'brand' => ['type' => 'headline'],
+                'profiles' => ['type' => 'list', 'fields' => ['link' => ['type' => 'link']]],
+                'note' => ['type' => 'text'],
+            ]]),
+            self::theme('acme/b', ['parent' => 'acme/a', 'fields' => ['profiles' => false, 'note' => ['type' => 'headline'], 'instagram' => ['type' => 'link']]]),
+        ]), 'acme/b');
+
+        self::assertSame(['brand' => ['type' => 'headline'], 'note' => ['type' => 'headline'], 'instagram' => ['type' => 'link']], $chain->fields());
+    }
+
     public function testWorksWithoutTheme(): void
     {
         $chain = ThemeChain::resolve(FixtureSite::extensions(), null);
@@ -178,6 +193,7 @@ final class ThemeChainTest extends TestCase
         yield 'frame without area' => [new Extensions([self::theme('acme/a', ['design' => ['places' => ['column' => ['label' => 'Column', 'block' => 'Section']]]])]), 'acme/a', '"design.places.column" needs "area" as text'];
         yield 'frame with unknown key' => [new Extensions([self::theme('acme/a', ['design' => ['surfaces' => ['dark' => ['label' => 'Dark', 'block' => 'Section', 'area' => 'first', 'class' => 'dark']]]])]), 'acme/a', '"design.surfaces.dark" contains unknown keys: class. Allowed are label, block, variant, area, options'];
         yield 'frame with a bad name' => [new Extensions([self::theme('acme/a', ['design' => ['places' => ['Column' => ['label' => 'Column', 'block' => 'Section', 'area' => 'first']]]])]), 'acme/a', 'the name must be small letters'];
+        yield 'field as text' => [new Extensions([self::theme('acme/a', ['fields' => ['address' => 'text']])]), 'acme/a', 'or be false to drop it from a parent'];
         yield 'bad parent' => [new Extensions([self::theme('acme/a', ['parent' => 5])]), 'acme/a', '"parent" must be the package name of a theme'];
     }
 

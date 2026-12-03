@@ -34,6 +34,7 @@ use Frootbox\Core\Language\Script;
  *           leading: 1.8
  *       fields:
  *         address: { type: text, label: Address, optional: true }
+ *         profiles: false   # drops the field of a parent
  *       navigations:
  *         main: { title: Main navigation, depth: 2 }
  *         footer: Footer
@@ -73,7 +74,7 @@ final readonly class Theme
      * @param array<string, array<mixed>>    $navigations By key, as in the manifest; read by Navigation\Definitions
      * @param array<string, TokenDefinition> $definitions The tokens with a type, by name
      * @param array<string, Font>            $fonts       By key
-     * @param array<string, array<mixed>>    $fields      By name, as in the manifest; read by Site\SiteFields
+     * @param array<string, array<mixed>|false> $fields  By name, as in the manifest, false drops a field of a parent; read by Site\SiteFields
      * @param array<string, array<string, string>> $scripts Flat tokens by script, e.g. "arab" => ["font-body" => …]
      * @param array<string, Frame>|null      $places      Frames of the design page, null if a parent names them (decision 0208)
      * @param array<string, Frame>|null      $surfaces    As $places
@@ -134,8 +135,8 @@ final readonly class Theme
         $fields = [];
 
         foreach (\is_array($package->theme['fields'] ?? null) ? $package->theme['fields'] : [] as $name => $field) {
-            if (!\is_array($field)) {
-                throw new ThemeException(\sprintf('%s: the field "%s" must be described like a field of a block, e.g. "address: { type: text, label: Address }".', $where, $name));
+            if (!\is_array($field) && false !== $field) {
+                throw new ThemeException(\sprintf('%s: the field "%s" must be described like a field of a block, e.g. "address: { type: text, label: Address }", or be false to drop it from a parent.', $where, $name));
             }
 
             $fields[(string) $name] = $field;

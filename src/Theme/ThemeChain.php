@@ -167,7 +167,7 @@ final readonly class ThemeChain
     /**
      * The fields with content for every page as the manifests describe
      * them, by name (decision 0128); a child replaces a field of the same
-     * name.
+     * name or drops it with false (decision 0386).
      *
      * @return array<string, array<mixed>>
      */
@@ -179,7 +179,7 @@ final readonly class ThemeChain
             $fields = [...$fields, ...$theme->fields];
         }
 
-        return $fields;
+        return array_filter($fields, \is_array(...));
     }
 
     /**
