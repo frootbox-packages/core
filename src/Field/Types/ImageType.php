@@ -32,7 +32,11 @@ use Twig\Markup;
  * An image from the media library (decision 0126):
  *
  *     {"media": "01J…", "alt": "Optional, else the one of the library",
- *      "caption": "Only with caption: true", "copyright": "Optional, else the one of the library"}
+ *      "decorative": true, "caption": "Only with caption: true",
+ *      "copyright": "Optional, else the one of the library"}
+ *
+ * "decorative" marks the image as decoration at this place (decision
+ * 0384): it gets alt="", whatever the library says.
  *
  * Settings: "ratio" cuts it around its focus point, e.g. "16:9"; "sizes"
  * tells the browser how wide it is shown, e.g. "(min-width: 60rem) 50vw,
@@ -57,6 +61,8 @@ final readonly class ImageType implements ReferencesMedia, HasParts, Searchable
     public const string CAPTION = 'caption';
 
     public const string COPYRIGHT = 'copyright';
+
+    public const string DECORATIVE = 'decorative';
 
     public const string RATIO_PATTERN = '^[1-9][0-9]?:[1-9][0-9]?$';
 
@@ -87,6 +93,7 @@ final readonly class ImageType implements ReferencesMedia, HasParts, Searchable
             'properties' => [
                 'media' => ['type' => 'string', 'pattern' => '^[0-9A-HJKMNP-TV-Z]{26}$'],
                 'alt' => ['type' => 'string', 'maxLength' => 500],
+                self::DECORATIVE => ['type' => 'boolean'],
                 self::CAPTION => ['type' => 'string', 'maxLength' => 300],
                 self::COPYRIGHT => ['type' => 'string', 'maxLength' => 300],
             ],
@@ -224,7 +231,7 @@ final readonly class ImageType implements ReferencesMedia, HasParts, Searchable
             'src' => $sample->url,
             'width' => $width,
             'height' => $height,
-            'alt' => \is_string($value['alt'] ?? null) ? trim($value['alt']) : '',
+            'alt' => true !== ($value[self::DECORATIVE] ?? null) && \is_string($value['alt'] ?? null) ? trim($value['alt']) : '',
             'loading' => $eager ? 'eager' : 'lazy',
             'fetchpriority' => $eager ? 'high' : null,
             'decoding' => 'async',
@@ -329,6 +336,11 @@ final readonly class ImageType implements ReferencesMedia, HasParts, Searchable
      */
     private function alt(array $value, Medium $medium): string
     {
+        // Decoration only, so screen readers skip it (decision 0384).
+        if (true === ($value[self::DECORATIVE] ?? null)) {
+            return '';
+        }
+
         if (\is_string($value['alt'] ?? null) && '' !== trim($value['alt'])) {
             return trim($value['alt']);
         }
@@ -355,7 +367,7 @@ final readonly class ImageType implements ReferencesMedia, HasParts, Searchable
     /** The own description and caption; those of the library come with the media. */
     public function searchText(mixed $value, Field $field): string
     {
-        $texts = \is_array($value) ? [$value['alt'] ?? null, $value[self::CAPTION] ?? null] : [];
+        $texts = \is_array($value) ? [true === ($value[self::DECORATIVE] ?? null) ? null : $value['alt'] ?? null, $value[self::CAPTION] ?? null] : [];
 
         return implode("\n", array_filter($texts, static fn(mixed $text): bool => \is_string($text) && '' !== trim($text)));
     }

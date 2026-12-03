@@ -467,6 +467,27 @@ final class MediaTest extends NotesTestCase
         self::assertStringContainsString($inList->id, $html);
     }
 
+    public function testADecorativeImageHasAnEmptyAltTextWhateverTheLibrarySays(): void
+    {
+        $medium = $this->medium('deko.jpg', 800, 600, texts: ['de' => ['alt' => 'Aus der Bibliothek']]);
+        $other = $this->medium('anders.jpg', 800, 600, texts: ['de' => ['alt' => 'Bleibt']]);
+
+        $page = $this->runner()->run(new CreatePage('acme/base/Page', ['de' => ['title' => 'Start', 'content' => ['fields' => ['heading' => 'Bild'], 'areas' => ['main' => [
+            ['block' => 'acme/media/Gallery', 'fields' => [
+                'cover' => ['media' => $medium->id, 'alt' => 'Vergessen', 'decorative' => true],
+                'pictures' => [['picture' => ['media' => $other->id, 'decorative' => false]]],
+            ]],
+        ]]]]]))->id;
+        $this->runner()->run(new PublishPages([$page]));
+
+        $html = $this->startPage(false);
+        self::assertMatchesRegularExpression('#<img src="/media/' . $medium->id . '/[^>]+ alt="" #', $html, 'Decoration at this place (decision 0384).');
+        self::assertMatchesRegularExpression('#<img src="/media/' . $other->id . '/[^>]+ alt="Bleibt" #', $html, 'False falls back to the library.');
+        $this->assertInvalid(fn() => $this->runner()->run(new CreatePage('acme/base/Page', ['de' => ['title' => 'Falsch', 'content' => ['fields' => ['heading' => 'Bild'], 'areas' => ['main' => [
+            ['block' => 'acme/media/Gallery', 'fields' => ['cover' => ['media' => $medium->id, 'decorative' => 'ja']]],
+        ]]]]])), '/translations/de/content/areas/main/0/fields/cover/decorative');
+    }
+
     public function testAPageWithADeletedMediumCanStillBePublished(): void
     {
         $medium = $this->medium('weg.jpg', 100, 100);
