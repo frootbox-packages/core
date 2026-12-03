@@ -636,6 +636,7 @@ final readonly class MediaEditor
             },
             $medium->copyright,
             $medium->ai,
+            $medium->decorativeByDefault($texts),
         );
     }
 

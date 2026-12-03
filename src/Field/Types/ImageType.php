@@ -36,7 +36,9 @@ use Twig\Markup;
  *      "copyright": "Optional, else the one of the library"}
  *
  * "decorative" marks the image as decoration at this place (decision
- * 0384): it gets alt="", whatever the library says.
+ * 0384): it gets alt="", whatever the library says. Left out, an SVG
+ * without an alternative text in the library counts as decoration
+ * (decision 0385), "decorative": false says it is not.
  *
  * Settings: "ratio" cuts it around its focus point, e.g. "16:9"; "sizes"
  * tells the browser how wide it is shown, e.g. "(min-width: 60rem) 50vw,

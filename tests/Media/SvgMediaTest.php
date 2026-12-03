@@ -86,6 +86,22 @@ final class SvgMediaTest extends NotesTestCase
         self::assertStringNotContainsString('srcset', $html);
     }
 
+    public function testAnSvgWithoutAlternativeTextIsDecorationUnlessTheFieldSaysOtherwise(): void
+    {
+        $ornament = $this->upload(self::LOGO, 'ranke.svg');
+        $logo = $this->upload(str_replace('1d4ed8', 'b91c1c', self::LOGO), 'logo.svg', ['de' => ['alt' => 'Bohnenglück', 'title' => '']]);
+
+        self::assertTrue($ornament->decorative, 'Decoration by default (decision 0385).');
+        self::assertFalse($logo->decorative, 'An alternative text in the library ends it.');
+        $listed = array_column(array_map(static fn(MediumDetails $item): array => [$item->id, $item->decorative], $this->runner()->ask(new ListMedia(kind: 'image'))->items), 1, 0);
+        self::assertEquals([$ornament->id => true, $logo->id => false], array_intersect_key($listed, [$ornament->id => 1, $logo->id => 1]), 'media.list gives it to the dialogs.');
+
+        $html = $this->publishWith(['cover' => ['media' => $ornament->id], 'hero' => ['media' => $logo->id, 'decorative' => true], 'pictures' => [['picture' => ['media' => $ornament->id, 'alt' => 'Eine Ranke', 'decorative' => false]]]]);
+        self::assertMatchesRegularExpression('#<img src="' . $ornament->preview . '"[^>]+ alt="" #', $html);
+        self::assertMatchesRegularExpression('#<img src="' . $logo->preview . '"[^>]+ alt="" #', $html, 'The place wins over the library.');
+        self::assertMatchesRegularExpression('#<img src="' . $ornament->preview . '"[^>]+ alt="Eine Ranke" #', $html, 'Opted out at this place.');
+    }
+
     public function testShowsAnSvgAsASymbolInTheColorOfTheText(): void
     {
         $logo = $this->upload('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5"/></svg>', 'punkt.svg');

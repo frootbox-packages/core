@@ -77,6 +77,28 @@ final readonly class Medium extends Entity
     }
 
     /**
+     * Whether an image field shows it as decoration unless it says
+     * otherwise (decision 0385): an SVG is mostly an ornament or symbol,
+     * until the library gives it an alternative text in any language.
+     *
+     * @param array<string, array{alt?: string}> $texts by language
+     */
+    public function decorativeByDefault(array $texts): bool
+    {
+        if (!$this->isVector()) {
+            return false;
+        }
+
+        foreach ($texts as $text) {
+            if ('' !== trim($text['alt'] ?? '')) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Whether the medium is an image: neither video nor document, also an SVG.
      */
     public function isImage(): bool

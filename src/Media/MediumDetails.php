@@ -21,7 +21,9 @@ use DateTimeImmutable;
  * the address of its file as preview. A document (kind "document",
  * decision 0179) has its format, e.g. "PDF", and the address of its file.
  * ai says whether an AI made or changed it: "none", "generated" or
- * "edited" (decision 0251).
+ * "edited" (decision 0251). decorative says whether an image field
+ * shows it as decoration unless it says otherwise: an SVG without an
+ * alternative text (decision 0385).
  */
 final readonly class MediumDetails
 {
@@ -54,5 +56,6 @@ final readonly class MediumDetails
         public string $format = '',
         public string $copyright = '',
         public string $ai = 'none',
+        public bool $decorative = false,
     ) {}
 }
