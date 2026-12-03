@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Frootbox\Core\Media;
 
+use Frootbox\Core\ProjectPaths;
 use Frootbox\Core\Support\Message;
 use Intervention\Image\Alignment;
 use Intervention\Image\Config;
@@ -43,12 +44,17 @@ final class Images
         'png' => Format::PNG,
     ];
 
-    /** @var array<string, bool> Whether a test image came out, per format, once per process. */
+    /** @var array<string, bool> Whether a test image came out, per format, once per process (decision 0382: and in var/cache). */
     private static array $writes = [];
 
     private ?DriverInterface $driver = null;
 
     private ?ImageManager $manager = null;
+
+    /** A test that ran longer than this without an answer took its process down. */
+    private const int PROBE_SECONDS = 30;
+
+    public function __construct(private readonly ProjectPaths $paths) {}
 
     /**
      * Checks a file and writes it as original: turned upright by its EXIF
@@ -355,17 +361,57 @@ final class Images
             return false;
         }
 
-        $key = $this->driver()::class . ' ' . $extension;
-
-        if (!isset(self::$writes[$key])) {
-            try {
-                self::$writes[$key] = '' !== $this->manager()->createImage(2, 2)->encodeUsingFormat($format)->toString();
-            } catch (Throwable) {
-                self::$writes[$key] = false;
-            }
+        // ImageMagick 6 hands AVIF to old builds of libheif that end the
+        // whole process instead of failing (decision 0382).
+        if (Format::AVIF === $format && $this->driver() instanceof ImagickDriver && \Imagick::getVersion()['versionNumber'] < 0x700) {
+            return false;
         }
 
-        return self::$writes[$key];
+        $key = $this->driver()::class . ' ' . $extension;
+
+        return self::$writes[$key] ??= $this->probe($key, $format);
+    }
+
+    /**
+     * Writes a tiny test image and keeps the answer in var/cache. A crash
+     * of PHP in the encoder cannot be caught, so a mark is set first: a
+     * mark that stays means the test took its process down, and the
+     * format counts as unsupported from then on (decision 0382).
+     */
+    private function probe(string $key, Format $format): bool
+    {
+        $file = $this->paths->var('cache/images/' . hash('xxh128', $key . ' ' . \PHP_VERSION));
+        $known = @file_get_contents($file);
+
+        if ('yes' === $known || 'no' === $known) {
+            return 'yes' === $known;
+        }
+
+        if (false !== $known && str_starts_with($known, 'probing ')) {
+            if (time() - (int) substr($known, 8) < self::PROBE_SECONDS) {
+                // Another request is testing right now.
+                return false;
+            }
+
+            @file_put_contents($file, 'no');
+
+            return false;
+        }
+
+        $folder = \dirname($file);
+        $marked = (is_dir($folder) || @mkdir($folder, 0o775, true)) && false !== @file_put_contents($file, 'probing ' . time());
+
+        try {
+            $writes = '' !== $this->manager()->createImage(2, 2)->encodeUsingFormat($format)->toString();
+        } catch (Throwable) {
+            $writes = false;
+        }
+
+        if ($marked) {
+            @file_put_contents($file, $writes ? 'yes' : 'no');
+        }
+
+        return $writes;
     }
 
     private function manager(): ImageManager
