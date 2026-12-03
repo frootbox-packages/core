@@ -17,6 +17,7 @@ use Frootbox\Core\I18n\VisitorFormality;
 use Frootbox\Core\Language\Language;
 use Frootbox\Core\Language\Languages;
 use Frootbox\Core\Media\Credits;
+use Frootbox\Core\Media\MediaLinks;
 use Frootbox\Core\Navigation\Definitions;
 use Frootbox\Core\Navigation\MenuItem;
 use Frootbox\Core\Navigation\Menus;
@@ -233,10 +234,15 @@ final class ViewExtension extends AbstractExtension
     }
 
     /**
-     * @param mixed $target "page:01J…", a URL, or the value of a link field
+     * @param mixed $target "page:01J…", a URL, or the value of a link field, also to a medium
      */
     public function url(mixed $target, ?string $language = null): ?string
     {
+        // A link to a medium (decision 0383).
+        if (\is_array($target) && \is_string($target['media'] ?? null) && !isset($target['target']) && !isset($target['url'])) {
+            return $this->service(MediaLinks::class)->href($target['media']);
+        }
+
         if (\is_array($target)) {
             $target = $target['target'] ?? $target['url'] ?? null;
         }

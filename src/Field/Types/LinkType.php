@@ -10,7 +10,9 @@ namespace Frootbox\Core\Field\Types;
 
 use Frootbox\Core\Field\AsFieldType;
 use Frootbox\Core\Field\Field;
+use Frootbox\Core\Field\ReferencesMedia;
 use Frootbox\Core\Field\Searchable;
+use Frootbox\Core\Media\MediaLinks;
 use Frootbox\Core\Url\Target;
 use Frootbox\Core\Url\Urls;
 use Frootbox\RichText\Attribute;
@@ -20,20 +22,22 @@ use Psr\Container\ContainerInterface;
 use Twig\Markup;
 
 /**
- * A link to a target or a URL, with text and whether it opens in a new
- * window (decision 0105):
+ * A link to a target, a URL or a medium, with text and whether it opens in
+ * a new window (decisions 0105, 0383):
  *
  *     {"target": "page:01J…", "text": "About us"}
  *     {"url": "https://example.com", "text": "Elsewhere", "newWindow": true}
+ *     {"media": "01J…", "text": "Price list", "newWindow": true}
  *
- * A target always gives its current URL in the visitor's language. A
- * target without URL, e.g. a deleted page, gives only the text.
+ * A target always gives its current URL in the visitor's language, a
+ * medium the current address of its file. A target without URL, e.g. a
+ * deleted page, gives only the text.
  *
  * {{ field('button') }} gives the <a> element. For own markup use
  * url(value('button')) and value('button').text.
  */
-#[AsFieldType('link', 'A link to a page or a URL, with text')]
-final readonly class LinkType implements Searchable
+#[AsFieldType('link', 'A link to a page, a URL or a file of the media library, with text')]
+final readonly class LinkType implements ReferencesMedia, Searchable
 {
     /**
      * @param ContainerInterface $container The URLs are loaded on first output
@@ -53,6 +57,7 @@ final readonly class LinkType implements Searchable
             'properties' => [
                 'url' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 2000],
                 'target' => ['type' => 'string', 'pattern' => Target::PATTERN],
+                'media' => ['type' => 'string', 'pattern' => '^[0-9A-HJKMNP-TV-Z]{26}$'],
                 'text' => ['type' => 'string', 'maxLength' => 200],
                 'newWindow' => ['type' => 'boolean'],
             ],
@@ -63,11 +68,12 @@ final readonly class LinkType implements Searchable
     {
         $value = \is_array($value) ? $value : [];
 
-        if (isset($value['url']) === isset($value['target'])) {
-            return ['' => 'needs either "target" (e.g. "page:01J…") or "url".'];
+        if (1 !== \count(array_intersect_key($value, ['url' => true, 'target' => true, 'media' => true]))) {
+            return ['' => 'needs one of "target" (e.g. "page:01J…"), "url" or "media".'];
         }
 
-        if (isset($value['target'])) {
+        // A medium deleted later must not keep the page from being saved.
+        if (isset($value['target']) || isset($value['media'])) {
             return [];
         }
 
@@ -82,7 +88,7 @@ final readonly class LinkType implements Searchable
             return '';
         }
 
-        $href = \is_string($value['target'] ?? null) ? $this->urls()->href($value['target']) : (\is_string($value['url'] ?? null) ? trim($value['url']) : null);
+        $href = self::href($value, $this->urls(...), $this->mediaLinks(...));
         $own = \is_string($value['text'] ?? null) && '' !== $value['text'];
 
         if (null === $href) {
@@ -100,6 +106,28 @@ final readonly class LinkType implements Searchable
         ]), 'UTF-8');
     }
 
+    public function media(mixed $value, Field $field): array
+    {
+        return \is_array($value) && \is_string($value['media'] ?? null) ? [$value['media']] : [];
+    }
+
+    /**
+     * The address of a stored link: of its target, its medium or its URL.
+     *
+     * @param array<mixed>        $value
+     * @param callable(): Urls       $urls
+     * @param callable(): MediaLinks $media
+     */
+    public static function href(array $value, callable $urls, callable $media): ?string
+    {
+        return match (true) {
+            \is_string($value['target'] ?? null) => $urls()->href($value['target']),
+            \is_string($value['media'] ?? null) => $media()->href($value['media']),
+            \is_string($value['url'] ?? null) => trim($value['url']),
+            default => null,
+        };
+    }
+
     /**
      * What a link without text shows: the address, without "mailto:" and "tel:".
      */
@@ -113,6 +141,13 @@ final readonly class LinkType implements Searchable
         $urls = $this->container->get(Urls::class);
 
         return $urls instanceof Urls ? $urls : throw new LogicException('The URLs are not available.');
+    }
+
+    private function mediaLinks(): MediaLinks
+    {
+        $links = $this->container->get(MediaLinks::class);
+
+        return $links instanceof MediaLinks ? $links : throw new LogicException('The links to media are not available.');
     }
 
     public function searchText(mixed $value, Field $field): string

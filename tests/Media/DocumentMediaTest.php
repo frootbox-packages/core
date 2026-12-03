@@ -16,6 +16,7 @@ use Frootbox\Core\Auth\AccessTokens;
 use Frootbox\Core\Auth\TokenType;
 use Frootbox\Core\Extension\Extensions;
 use Frootbox\Core\Field\Types\FileType;
+use Frootbox\Core\Field\Types\LinkType;
 use Frootbox\Core\Http\MiddlewareDispatcher;
 use Frootbox\Core\Http\NotFoundHandler;
 use Frootbox\Core\Media\CreateMedium;
@@ -23,6 +24,7 @@ use Frootbox\Core\Media\Documents;
 use Frootbox\Core\Media\ListMedia;
 use Frootbox\Core\Media\MediaFiles;
 use Frootbox\Core\Media\MediaHandler;
+use Frootbox\Core\Media\MediaLinks;
 use Frootbox\Core\Media\MediaUrls;
 use Frootbox\Core\Media\MediumDetails;
 use Frootbox\Core\Media\ReplaceMedium;
@@ -48,6 +50,8 @@ use Psr\Http\Message\ServerRequestInterface;
  */
 #[CoversClass(Documents::class)]
 #[CoversClass(FileType::class)]
+#[CoversClass(LinkType::class)]
+#[CoversClass(MediaLinks::class)]
 #[CoversClass(MediaHandler::class)]
 #[CoversClass(UploadReceiver::class)]
 final class DocumentMediaTest extends NotesTestCase
@@ -121,6 +125,30 @@ final class DocumentMediaTest extends NotesTestCase
         self::assertStringContainsString('type="text/csv">preise <small>CSV, 1 KB</small></a>', $this->publishWith(['media' => $document->id]));
     }
 
+    public function testALinkLeadsToTheFileAndMakesItPublic(): void
+    {
+        // Decision 0383: a link field to a medium, e.g. a price list.
+        $document = $this->document("%PDF-1.7\n%%EOF", 'Preisliste.pdf');
+        $url = $document->preview;
+
+        self::assertSame(404, $this->deliver($url)->getStatusCode(), 'Not public yet.');
+        $html = $this->publishWith(['more' => ['media' => $document->id, 'text' => 'Preisliste', 'newWindow' => true]], 'more');
+
+        self::assertStringContainsString('<a href="' . $url . '" target="_blank" rel="noopener noreferrer">Preisliste</a>', $html);
+        self::assertStringContainsString('<i data-url="' . $url . '"></i>', $html);
+        self::assertSame(200, $this->deliver($url)->getStatusCode());
+    }
+
+    public function testALinkToAMediumThatIsGoneGivesItsText(): void
+    {
+        self::assertStringContainsString('<div class="gallery">Preisliste<i data-url=""></i></div>', $this->publishWith(['more' => ['media' => '01JAAAAAAAAAAAAAAAAAAAAAAA', 'text' => 'Preisliste']], 'more'));
+    }
+
+    public function testALinkNeedsOneOfTargetUrlAndMedium(): void
+    {
+        $this->assertInvalid(fn() => $this->publishWith(['more' => ['media' => '01JAAAAAAAAAAAAAAAAAAAAAAA', 'url' => 'https://example.org']], 'more'), '/translations/de/content/areas/main/0/fields/more');
+    }
+
     public function testFormatsTheSizeInTheLanguageOfThePage(): void
     {
         self::assertSame('1 KB', FileType::size(10, 'de'));
@@ -192,12 +220,12 @@ final class DocumentMediaTest extends NotesTestCase
     /**
      * Publishes a page with the file field and gives its HTML for guests.
      *
-     * @param array<string, string> $download
+     * @param array<string, mixed> $download The value of the field, or the fields by name with $field
      */
-    private function publishWith(array $download): string
+    private function publishWith(array $download, ?string $field = null): string
     {
         $page = $this->runner()->run(new CreatePage('acme/base/Page', ['de' => ['title' => 'Start', 'content' => ['fields' => ['heading' => 'Downloads'], 'areas' => ['main' => [
-            ['block' => 'acme/media/Gallery', 'fields' => ['download' => $download]],
+            ['block' => 'acme/media/Gallery', 'fields' => null === $field ? ['download' => $download] : $download],
         ]]]]]))->id;
         $this->runner()->run(new PublishPages([$page]));
         $this->get(Urls::class)->clear();
