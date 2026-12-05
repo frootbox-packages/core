@@ -228,7 +228,7 @@ final readonly class SiteEditor
         $draft = $this->revisions->draft(SiteFields::TYPE, $theme->name)
             ?? throw new InvalidInputException($action, ['' => 'The fields of the website have no changes to publish.']);
         $fields = $this->site->fields();
-        $stored = SiteFields::languages($draft);
+        $stored = $this->known(SiteFields::languages($draft));
         $errors = [];
 
         foreach ($this->languages->codes() as $code) {
@@ -275,7 +275,22 @@ final readonly class SiteEditor
      */
     private function current(Theme $theme): array
     {
-        return SiteFields::languages($this->revisions->draft(SiteFields::TYPE, $theme->name) ?? $this->revisions->published(SiteFields::TYPE, $theme->name));
+        return $this->known(SiteFields::languages($this->revisions->draft(SiteFields::TYPE, $theme->name) ?? $this->revisions->published(SiteFields::TYPE, $theme->name)));
+    }
+
+    /**
+     * Leaves out values of fields the theme no longer has, e.g. one a
+     * child theme dropped (decision 0386), so they do not block a change.
+     *
+     * @param array<string, array<string, mixed>> $languages
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function known(array $languages): array
+    {
+        $fields = $this->site->fields();
+
+        return array_map(static fn(array $values): array => array_intersect_key($values, $fields), $languages);
     }
 
     /**

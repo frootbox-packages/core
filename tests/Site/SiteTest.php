@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Frootbox\Core\Tests\Site;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\Connection;
 use Frootbox\Core\Action\AccessDeniedException;
 use Frootbox\Core\Action\Channel;
 use Frootbox\Core\Action\ConflictException;
@@ -193,6 +194,20 @@ final class SiteTest extends NotesTestCase
 
         self::assertFalse($this->runner()->run(new RestoreSite(2))->draft, 'The published version needs no draft.');
         $this->assertInvalid(fn() => $this->runner()->run(new RestoreSite(9)), '/version');
+    }
+
+    public function testLeavesOutValuesOfFieldsTheThemeNoLongerHas(): void
+    {
+        $this->runner()->run(new UpdateSite('de', ['brand' => 'Bohnenglück']));
+        $this->runner()->run(new PublishSite());
+        // A field a child theme dropped (decision 0386) still has its value stored.
+        $this->get(Connection::class)->update('revisions', ['data' => json_encode(['languages' => ['de' => ['brand' => 'Bohnenglück', 'profiles' => [['link' => ['url' => 'https://example.test']]]]]], JSON_THROW_ON_ERROR)], ['type' => SiteFields::TYPE]);
+
+        $site = $this->runner()->run(new UpdateSite('de', ['address' => 'Hafenstraße 12']));
+        self::assertSame(['brand' => 'Bohnenglück', 'address' => 'Hafenstraße 12'], $site->values['de']);
+        self::assertSame('Bohnenglück', $this->runner()->run(new UpdateSiteField('de', 'brand', 'Bohnenglück', 'Bohnenglück'))->value);
+        self::assertFalse($this->runner()->run(new PublishSite())->draft);
+        $this->assertInvalid(fn() => $this->runner()->run(new UpdateSite('de', ['profiles' => 'x'])), '/fields');
     }
 
     public function testTellsTheOwnValuesOfALanguageAndTakesEmptyAsNone(): void
