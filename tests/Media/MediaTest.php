@@ -549,6 +549,28 @@ final class MediaTest extends NotesTestCase
         self::assertStringContainsString('1 original(s)', $tester->getDisplay());
     }
 
+    public function testRemovesTheOriginalsOfAnEarlierInstallAtOnce(): void
+    {
+        $files = $this->get(MediaFiles::class);
+        $kept = $this->medium('bleibt.jpg', 10, 10);
+        $deleted = $this->medium('weg.jpg', 10, 10);
+        $this->runner()->run(new DeleteMedium($deleted->id));
+        $earlier = '01J0000000000000000000000Z';
+        copy($files->original($kept->id), $files->original($earlier));
+        copy($files->original($kept->id), $files->original($earlier . '-1a2b3c4d'));
+
+        $tester = new CommandTester($this->get(MediaPruneCommand::class));
+        $tester->execute([]);
+        self::assertFileExists($files->original($earlier), 'Without --unknown only after the time for undo.');
+
+        $tester->execute(['--unknown' => true]);
+        self::assertFileDoesNotExist($files->original($earlier));
+        self::assertFileDoesNotExist($files->original($earlier . '-1a2b3c4d'));
+        self::assertFileExists($files->original($kept->id));
+        self::assertFileExists($files->original($deleted->id), 'Its deletion can still be undone.');
+        self::assertStringContainsString('2 original(s)', $tester->getDisplay());
+    }
+
     public function testUploadsThroughTheApi(): void
     {
         $file = $this->image(50, 40);

@@ -259,6 +259,35 @@ final readonly class MediaFiles
         return $removed;
     }
 
+    /**
+     * Removes at once the originals of media this website never had,
+     * e.g. from an earlier install in the same folder, with their
+     * generated files.
+     *
+     * @param callable(string): bool $known Whether the website knows a medium by its id
+     */
+    public function pruneUnknown(callable $known): int
+    {
+        $removed = 0;
+        $store = $this->storage();
+
+        foreach ($store->list(self::FOLDER) as $file) {
+            $name = substr($file->path, \strlen(self::FOLDER));
+            $id = explode('-', $name, 2)[0];
+
+            // Only originals lie directly in media/.
+            if (str_contains($name, '/') || $known($id)) {
+                continue;
+            }
+
+            $store->delete($file->path);
+            $this->removePublic($id);
+            ++$removed;
+        }
+
+        return $removed;
+    }
+
     private function storage(): FileStore
     {
         return $this->stores->storage();

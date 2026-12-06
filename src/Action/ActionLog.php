@@ -175,6 +175,22 @@ final readonly class ActionLog
     }
 
     /**
+     * The rows of a table the log knows from recorded changes, e.g. a
+     * deleted medium whose deletion can still be undone.
+     *
+     * @return list<string>
+     */
+    public function rowsOf(string $target): array
+    {
+        $rows = $this->connection->fetchFirstColumn(
+            \sprintf('SELECT DISTINCT %s FROM %s WHERE %s = ? AND %s IS NOT NULL', $this->quote('row_id'), $this->quote(self::CHANGES), $this->quote('target'), $this->quote('row_id')),
+            [$target],
+        );
+
+        return array_values(array_map(strval(...), array_filter($rows, \is_scalar(...))));
+    }
+
+    /**
      * The tables an action changed, nested actions included.
      *
      * @return list<string>
