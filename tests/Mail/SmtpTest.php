@@ -11,6 +11,7 @@ namespace Frootbox\Core\Tests\Mail;
 use Frootbox\Core\Action\InvalidInputException;
 use Frootbox\Core\Config\Config;
 use Frootbox\Core\Config\Environment;
+use Frootbox\Core\Mail\Attachment;
 use Frootbox\Core\Mail\Mailer;
 use Frootbox\Core\Mail\MailException;
 use Frootbox\Core\Mail\MailSettings;
@@ -39,6 +40,7 @@ use Symfony\Component\Mime\RawMessage;
  */
 #[CoversClass(Mailer::class)]
 #[CoversClass(SmtpTransport::class)]
+#[CoversClass(Attachment::class)]
 #[CoversClass(MailSettings::class)]
 #[CoversClass(ShowMailStatus::class)]
 #[CoversClass(SendTestMail::class)]
@@ -127,6 +129,33 @@ final class SmtpTest extends NotesTestCase
         self::assertSame('gast@example.org', $smtp->sent->getReplyTo()[0]->getAddress());
         self::assertSame('Neue Anfrage', $smtp->sent->getSubject());
         self::assertSame('Hallo Team', $smtp->sent->getTextBody());
+    }
+
+    public function testAttachesFiles(): void
+    {
+        // Decision 0390: e.g. a PDF made during the request.
+        $smtp = new class implements TransportInterface {
+            public ?Email $sent = null;
+
+            public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
+            {
+                $this->sent = $message instanceof Email ? $message : null;
+
+                return null;
+            }
+
+            public function __toString(): string
+            {
+                return 'test://';
+            }
+        };
+
+        new SmtpTransport($smtp)->send(new Message(['team@example.org'], 'Flyer', 'Im Anhang', attachments: [new Attachment("Flyer\r\n\"Bello\".pdf", 'application/pdf', '%PDF-1.4'), new Attachment('', 'kein Typ', 'x')]), 'praxis@example.org');
+
+        $attachments = $smtp->sent?->getAttachments() ?? [];
+        self::assertCount(2, $attachments);
+        self::assertSame(['Flyer-Bello-.pdf', 'application/pdf', '%PDF-1.4'], [$attachments[0]->getFilename(), $attachments[0]->getMediaType() . '/' . $attachments[0]->getMediaSubtype(), $attachments[0]->getBody()]);
+        self::assertSame(['attachment', 'application/octet-stream'], [$attachments[1]->getFilename(), $attachments[1]->getMediaType() . '/' . $attachments[1]->getMediaSubtype()]);
     }
 
     public function testATestMailShowsTheErrorOfTheServer(): void

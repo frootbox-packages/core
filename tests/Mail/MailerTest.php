@@ -12,6 +12,7 @@ use Frootbox\Core\Action\Channel;
 use Frootbox\Core\Action\Context;
 use Frootbox\Core\Action\CurrentContext;
 use Frootbox\Core\Auth\Actor;
+use Frootbox\Core\Mail\Attachment;
 use Frootbox\Core\Mail\Mailer;
 use Frootbox\Core\Mail\MailException;
 use Frootbox\Core\Mail\MailStatus;
@@ -45,6 +46,13 @@ final class MailerTest extends NotesTestCase
         self::assertSame('Neue  Anfrage', $sent[0]['message']->subject, 'No line breaks in a header.');
         self::assertSame('gast@example.org', $sent[0]['message']->replyTo);
         self::assertSame('noreply@example.org', $sent[0]['from']);
+    }
+
+    public function testHandsTheFilesToTheTransport(): void
+    {
+        $this->get(Mailer::class)->send(new Message(['team@example.org'], 'Flyer', 'Im Anhang', attachments: [new Attachment('flyer.pdf', 'application/pdf', '%PDF-1.4')]));
+
+        self::assertSame(['flyer.pdf'], array_map(static fn(Attachment $attachment): string => $attachment->name, $this->transport()->sent()[0]['message']->attachments));
     }
 
     public function testRefusesAMailWithoutRecipientOrAnInjectedReplyTo(): void

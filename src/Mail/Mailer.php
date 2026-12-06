@@ -48,7 +48,7 @@ final class Mailer
         $replyTo = null === $message->replyTo ? null : self::address($message->replyTo);
         $subject = trim(str_replace(["\r", "\n"], ' ', $message->subject));
 
-        $this->transport()->send(new Message($to, $subject, $message->text, $replyTo), $this->from());
+        $this->transport()->send(new Message($to, $subject, $message->text, $replyTo, $message->attachments), $this->from());
     }
 
     /**

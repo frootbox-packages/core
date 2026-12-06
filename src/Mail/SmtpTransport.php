@@ -78,6 +78,10 @@ final readonly class SmtpTransport implements Transport
                 $email->replyTo($message->replyTo);
             }
 
+            foreach ($message->attachments as $attachment) {
+                $email->attach($attachment->content, $attachment->safeName(), $attachment->safeType());
+            }
+
             $this->smtp->send($email);
         } catch (MailerException|MimeException $error) {
             throw new MailException('The SMTP server did not take the mail: ' . $error->getMessage(), 0, $error);

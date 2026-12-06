@@ -26,6 +26,7 @@ final readonly class LogTransport implements Transport
             'from' => $from,
             'replyTo' => $message->replyTo,
             'text' => $message->text,
+            'attachments' => array_map(static fn(Attachment $attachment): string => $attachment->safeName() . ' (' . \strlen($attachment->content) . ' bytes)', $message->attachments),
         ]);
     }
 }
