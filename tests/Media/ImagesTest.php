@@ -57,7 +57,7 @@ final class ImagesTest extends TestCase
             ini_set('memory_limit', $before);
         }
 
-        self::assertGreaterThan(4284 * 5712 * 4 * 2, $raised, 'A photo of 24 million pixels is decoded and turned in memory.');
+        self::assertGreaterThan(4284 * 5712 * 4 * 3, $raised, 'A photo of 24 million pixels is decoded and turned in memory.');
     }
 
     public function testWritesEveryFormatItSupports(): void

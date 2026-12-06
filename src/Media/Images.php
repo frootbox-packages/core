@@ -424,14 +424,14 @@ final class Images
 
     /**
      * Raises the memory limit for an image of this size, as far as PHP
-     * lets it: GD holds four bytes a pixel and a second copy while it turns
-     * or scales the image, so a photo of 24 million pixels needs about
-     * 200 MB, more than the usual 128 or 256 MB, though prepare() takes
+     * lets it: GD holds four bytes a pixel and up to two more copies while
+     * it turns or scales the image, so a photo of 24 million pixels needs
+     * about 300 MB, more than the usual 128 or 256 MB, though prepare() takes
      * up to MAX_PIXELS. A limit that is high enough or none stays.
      */
     public static function makeRoom(int $width, int $height): void
     {
-        $needed = memory_get_usage() + $width * $height * 4 * 2 + 64 * 1024 * 1024;
+        $needed = memory_get_usage() + $width * $height * 4 * 3 + 64 * 1024 * 1024;
         $limit = self::bytes(\ini_get('memory_limit'));
 
         if ($limit < 0 || $limit >= $needed) {
