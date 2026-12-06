@@ -45,6 +45,21 @@ final class ImagesTest extends TestCase
         @rmdir($this->root);
     }
 
+    public function testMakesRoomForALargePhotoBelowTheLimitOfPixels(): void
+    {
+        $before = \ini_get('memory_limit');
+        ini_set('memory_limit', (string) (memory_get_usage() + 64 * 1024 * 1024));
+
+        try {
+            Images::makeRoom(4284, 5712);
+            $raised = (int) \ini_get('memory_limit');
+        } finally {
+            ini_set('memory_limit', $before);
+        }
+
+        self::assertGreaterThan(4284 * 5712 * 4 * 2, $raised, 'A photo of 24 million pixels is decoded and turned in memory.');
+    }
+
     public function testWritesEveryFormatItSupports(): void
     {
         $images = $this->images();

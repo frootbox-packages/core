@@ -88,6 +88,8 @@ final class Images
             throw new RuntimeException(\sprintf('Could not create %s.', $folder));
         }
 
+        self::makeRoom($size[0], $size[1]);
+
         try {
             $image = $this->manager()->decodePath($source);
 
@@ -266,6 +268,12 @@ final class Images
      */
     public function render(string $original, int $width, int $height, int $focusX, int $focusY, string $extension): string
     {
+        $size = @getimagesize($original);
+
+        if (false !== $size) {
+            self::makeRoom($size[0], $size[1]);
+        }
+
         $image = $this->manager()->decodePath($original);
         $sourceWidth = $image->width();
         $sourceHeight = $image->height();
@@ -412,6 +420,38 @@ final class Images
         }
 
         return $writes;
+    }
+
+    /**
+     * Raises the memory limit for an image of this size, as far as PHP
+     * lets it: GD holds four bytes a pixel and a second copy while it turns
+     * or scales the image, so a photo of 24 million pixels needs about
+     * 200 MB, more than the usual 128 or 256 MB, though prepare() takes
+     * up to MAX_PIXELS. A limit that is high enough or none stays.
+     */
+    public static function makeRoom(int $width, int $height): void
+    {
+        $needed = memory_get_usage() + $width * $height * 4 * 2 + 64 * 1024 * 1024;
+        $limit = self::bytes(\ini_get('memory_limit'));
+
+        if ($limit < 0 || $limit >= $needed) {
+            return;
+        }
+
+        @ini_set('memory_limit', (string) $needed);
+    }
+
+    private static function bytes(string $value): int
+    {
+        $value = trim($value);
+        $number = (int) $value;
+
+        return match (strtolower(substr($value, -1))) {
+            'g' => $number * 1024 * 1024 * 1024,
+            'm' => $number * 1024 * 1024,
+            'k' => $number * 1024,
+            default => $number,
+        };
     }
 
     private function manager(): ImageManager
