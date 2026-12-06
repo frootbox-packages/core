@@ -15,6 +15,8 @@ use Intervention\Image\Config;
 use Intervention\Image\Drivers\Gd\Driver as GdDriver;
 use Intervention\Image\Drivers\Imagick\Driver as ImagickDriver;
 use Intervention\Image\Format;
+use Intervention\Image\Geometry\Factories\LineFactory;
+use Intervention\Image\Geometry\Factories\RectangleFactory;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Interfaces\DriverInterface;
 use RuntimeException;
@@ -32,7 +34,15 @@ final class Images
         'image/png' => 'png',
         'image/webp' => 'webp',
         'image/gif' => 'gif',
+        'image/heic' => 'heic',
+        'image/heif' => 'heif',
     ];
+
+    /** Photos of phones (decision 0388): only Imagick with libheif reads them. */
+    public const array HEIC = ['image/heic', 'image/heif'];
+
+    /** Media types whose originals are written in another type. */
+    private const array WRITTEN = ['image/gif' => 'image/png', 'image/heic' => 'image/jpeg', 'image/heif' => 'image/jpeg'];
 
     /** Larger images would need too much memory on normal webspace. */
     public const int MAX_PIXELS = 50_000_000;
@@ -72,9 +82,14 @@ final class Images
             return self::notAnImage();
         }
 
-        $size = @getimagesize($source);
+        // Kept as it is until a driver can read it (decision 0388).
+        if (!$this->canRead($type)) {
+            return self::keep($source, $target, $type);
+        }
 
-        if (false === $size || $size[0] < 1 || $size[1] < 1) {
+        $size = self::size($source, $type);
+
+        if (null === $size) {
             return new Message('The file cannot be read as an image.');
         }
 
@@ -97,14 +112,16 @@ final class Images
                 $image->scaleDown($maxEdge, $maxEdge);
             }
 
-            $format = 'image/gif' === $type ? Format::PNG : Format::create($type);
-            $image->encodeUsingFormat($format, ...('image/png' === $type || 'image/gif' === $type ? [] : ['quality' => 92]))->save($target);
+            // A GIF becomes a PNG, a HEIC a JPEG (decision 0388).
+            $written = self::WRITTEN[$type] ?? $type;
+            $format = Format::create($written);
+            $image->encodeUsingFormat($format, ...(Format::PNG === $format ? [] : ['quality' => 92]))->save($target);
         } catch (Throwable) {
             return new Message('The file cannot be read as an image.');
         }
 
         return [
-            'type' => 'image/gif' === $type ? 'image/png' : $type,
+            'type' => $written,
             'width' => $image->width(),
             'height' => $image->height(),
             'size' => (int) filesize($target),
@@ -149,7 +166,113 @@ final class Images
 
     public static function notAnImage(): Message
     {
-        return new Message('The file is no image of type JPEG, PNG, WebP, GIF or SVG.');
+        return new Message('The file is no image of type JPEG, PNG, WebP, GIF, HEIC or SVG.');
+    }
+
+    /**
+     * Whether the driver reads images of this media type: every type but
+     * HEIC, which only Imagick with libheif reads (decision 0388).
+     */
+    public function canRead(string $type): bool
+    {
+        if (!\in_array($type, self::HEIC, true)) {
+            return true;
+        }
+
+        return $this->driver() instanceof ImagickDriver && [] !== \Imagick::queryFormats('HEIC');
+    }
+
+    /**
+     * Width and height of a HEIC as it is shown, from its header: the
+     * largest "ispe" box (a photo of a phone is a grid of tiles with a
+     * box each, the whole and a small preview), swapped when "irot" turns
+     * it by 90 or 270 degrees. Null if there is none.
+     *
+     * @return array{int, int}|null
+     */
+    public static function heicSize(string $path): ?array
+    {
+        $data = @file_get_contents($path, false, null, 0, 64 << 20);
+
+        if (false === $data) {
+            return null;
+        }
+
+        $size = null;
+        $offset = 0;
+
+        while (false !== ($position = strpos($data, 'ispe', $offset)) && \strlen($data) >= $position + 16) {
+            $box = unpack('Nwidth/Nheight', $data, $position + 8);
+            $offset = $position + 4;
+
+            if (!\is_array($box) || !\is_int($box['width'] ?? null) || !\is_int($box['height'] ?? null)) {
+                continue;
+            }
+
+            if (null === $size || $box['width'] * $box['height'] > $size[0] * $size[1]) {
+                $size = [$box['width'], $box['height']];
+            }
+        }
+
+        $rotation = strpos($data, 'irot');
+
+        if (null !== $size && false !== $rotation && isset($data[$rotation + 4]) && 1 === (\ord($data[$rotation + 4]) & 1)) {
+            $size = [$size[1], $size[0]];
+        }
+
+        return $size;
+    }
+
+    /**
+     * An image in place of one the driver cannot read (decision 0388):
+     * grey, framed and crossed out, in the size and format asked for.
+     */
+    public function placeholder(int $width, int $height, string $extension): string
+    {
+        $format = self::FORMATS[$extension] ?? Format::JPEG;
+        $stroke = max(1, (int) round(min($width, $height) / 120));
+        $image = $this->manager()->createImage($width, $height)->fill('#e4e4e7');
+        $image->drawRectangle(static fn(RectangleFactory $frame): RectangleFactory => $frame->at(0, 0)->size($width, $height)->border('#a1a1aa', 2 * $stroke));
+
+        foreach ([[0, 0, $width, $height], [0, $height, $width, 0]] as [$x1, $y1, $x2, $y2]) {
+            $image->drawLine(static fn(LineFactory $line): LineFactory => $line->from($x1, $y1)->to($x2, $y2)->color('#a1a1aa')->width($stroke));
+        }
+
+        return $image->encodeUsingFormat($format)->toString();
+    }
+
+    /**
+     * Width and height of an image file, null if it has none.
+     *
+     * @return array{int<1, max>, int<1, max>}|null
+     */
+    private static function size(string $path, string $type): ?array
+    {
+        $size = \in_array($type, self::HEIC, true) ? self::heicSize($path) : @getimagesize($path);
+
+        return \is_array($size) && $size[0] >= 1 && $size[1] >= 1 ? [$size[0], $size[1]] : null;
+    }
+
+    /**
+     * Keeps a file the driver cannot read as original, with the size from its header.
+     *
+     * @return array{type: string, width: int, height: int, size: int}|Message
+     */
+    private static function keep(string $source, string $target, string $type): array|Message
+    {
+        $size = self::heicSize($source);
+
+        if (null === $size || $size[0] < 1 || $size[1] < 1) {
+            return new Message('The file cannot be read as an image.');
+        }
+
+        $folder = \dirname($target);
+
+        if ((!is_dir($folder) && !@mkdir($folder, 0o775, true) && !is_dir($folder)) || !@copy($source, $target)) {
+            throw new RuntimeException(\sprintf('Could not write %s.', $target));
+        }
+
+        return ['type' => $type, 'width' => $size[0], 'height' => $size[1], 'size' => (int) filesize($target)];
     }
 
     /**

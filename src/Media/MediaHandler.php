@@ -110,6 +110,18 @@ final readonly class MediaHandler implements RequestHandlerInterface
             throw HttpException::notFound($path);
         }
 
+        // A HEIC without a driver that reads it (decision 0388): an error image, never
+        // kept, so that the real sizes come once the server has Imagick with libheif.
+        if (!$this->images->canRead($medium->type)) {
+            $response = $this->responses->createResponse()
+                ->withHeader('Content-Type', self::TYPES[$extension])
+                ->withHeader('Cache-Control', 'no-store')
+                ->withHeader('X-Content-Type-Options', 'nosniff');
+            $response->getBody()->write($this->images->placeholder($width, $height > 0 ? $height : max(1, (int) round($width * $medium->height / max(1, $medium->width))), $extension));
+
+            return $response;
+        }
+
         $contents = $this->images->render($original, $width, $height, $medium->focusX, $medium->focusY, $extension);
 
         if (!$private) {

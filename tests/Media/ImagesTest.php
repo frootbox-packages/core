@@ -60,6 +60,44 @@ final class ImagesTest extends TestCase
         self::assertGreaterThan(4284 * 5712 * 14, $raised, 'A photo of 24 million pixels is decoded and turned in memory.');
     }
 
+    public function testReadsTheSizeOfAHeicAsItIsShown(): void
+    {
+        $file = $this->root . '/var/foto.heic';
+        file_put_contents($file, self::heic(4032, 3024, turned: true));
+        self::assertSame([3024, 4032], Images::heicSize($file), 'The largest box is the whole, the others are tiles and the preview; irot turns it upright.');
+
+        file_put_contents($file, self::heic(4032, 3024, turned: false));
+        self::assertSame([4032, 3024], Images::heicSize($file));
+        unlink($file);
+    }
+
+    public function testKeepsAHeicAsItIsWhenTheDriverCannotReadIt(): void
+    {
+        $images = $this->images();
+
+        if ($images->canRead('image/heic')) {
+            self::markTestSkipped('Imagick reads HEIC here.');
+        }
+
+        $file = $this->root . '/var/foto.heic';
+        file_put_contents($file, self::heic(4032, 3024, turned: true));
+        $facts = $images->prepare($file, $this->root . '/var/original');
+
+        self::assertSame(['type' => 'image/heic', 'width' => 3024, 'height' => 4032, 'size' => (int) filesize($file)], $facts);
+        self::assertFileEquals($file, $this->root . '/var/original');
+        self::assertTrue($images->canRead('image/jpeg'));
+        unlink($file);
+        unlink($this->root . '/var/original');
+    }
+
+    public function testAnErrorImageHasTheSizeAndFormatAskedFor(): void
+    {
+        $images = $this->images();
+
+        self::assertSame([320, 427, 'image/jpeg'], self::facts($images->placeholder(320, 427, 'jpg')));
+        self::assertSame([64, 48, 'image/png'], self::facts($images->placeholder(64, 48, 'png')));
+    }
+
     public function testWritesEveryFormatItSupports(): void
     {
         $images = $this->images();
@@ -158,5 +196,32 @@ final class ImagesTest extends TestCase
         self::assertIsArray($facts);
 
         return [$facts['width'], $facts['height']];
+    }
+
+
+    /**
+     * The header of a photo of a phone: brand, a tile, the whole and,
+     * if turned, a rotation by 270 degrees.
+     */
+    private static function heic(int $width, int $height, bool $turned): string
+    {
+        $box = static fn(string $type, string $body): string => pack('N', 8 + \strlen($body)) . $type . $body;
+
+        return $box('ftyp', "heic\0\0\0\0mif1heic")
+            . $box('ispe', "\0\0\0\0" . pack('N2', 512, 512))
+            . $box('ispe', "\0\0\0\0" . pack('N2', $width, $height))
+            . ($turned ? $box('irot', "\x03") : '')
+            . random_bytes(32);
+    }
+
+    /**
+     * @return array{int, int, string}
+     */
+    private static function facts(string $image): array
+    {
+        $size = getimagesizefromstring($image);
+        self::assertIsArray($size);
+
+        return [$size[0], $size[1], $size['mime']];
     }
 }

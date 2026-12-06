@@ -103,7 +103,7 @@ final readonly class UploadReceiver
 
     public static function notMedia(): Message
     {
-        return new Message('The file is no image (JPEG, PNG, WebP, GIF, SVG), video (MP4, WebM) or document (PDF, Office, OpenDocument, text, CSV, ZIP).');
+        return new Message('The file is no image (JPEG, PNG, WebP, GIF, HEIC, SVG), video (MP4, WebM) or document (PDF, Office, OpenDocument, text, CSV, ZIP).');
     }
 
     /**

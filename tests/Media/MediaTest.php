@@ -247,6 +247,29 @@ final class MediaTest extends NotesTestCase
         self::assertDirectoryDoesNotExist($this->get(MediaFiles::class)->public($medium->id));
     }
 
+    public function testTakesAHeicAndShowsAnErrorImageWhileTheDriverCannotReadIt(): void
+    {
+        if ($this->get(Images::class)->canRead('image/heic')) {
+            self::markTestSkipped('Imagick reads HEIC here: it becomes a JPEG.');
+        }
+
+        $file = $this->get(ProjectPaths::class)->var('test-' . bin2hex(random_bytes(4)) . '.heic');
+        file_put_contents($file, pack('N', 24) . "ftypheic\0\0\0\0mif1heic" . pack('N', 20) . "ispe\0\0\0\0" . pack('N2', 4032, 3024) . pack('N', 9) . "irot\x03" . random_bytes(32));
+        $medium = $this->runner()->run(new CreateMedium($this->receive($file, 'IMG_2646.HEIC')['upload']));
+
+        self::assertSame('image/heic', $medium->type);
+        self::assertSame([3024, 4032], [$medium->width, $medium->height]);
+
+        $this->publishWith($medium->id);
+        $url = $this->get(MediaUrls::class)->url($this->get(Media::class)->getById($medium->id), 640, 0, 'jpg');
+        $response = $this->deliver($url);
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('no-store', $response->getHeaderLine('Cache-Control'), 'With Imagick on the server the real sizes come.');
+        self::assertSame([640, 853], \array_slice((array) getimagesizefromstring((string) $response->getBody()), 0, 2));
+        self::assertFileDoesNotExist($this->get(MediaFiles::class)->public(substr($url, \strlen(MediaUrls::PREFIX))));
+    }
+
     public function testChangesOfAPublicMediumWaitInTheDraft(): void
     {
         $folder = $this->runner()->run(new CreateMediaFolder('Kaffee'));
