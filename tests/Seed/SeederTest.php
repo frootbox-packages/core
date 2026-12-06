@@ -10,6 +10,7 @@ namespace Frootbox\Core\Tests\Seed;
 
 use DateTimeImmutable;
 use DateTimeInterface;
+use Frootbox\Core\Console\SeedCommand;
 use Frootbox\Core\Extension\Extensions;
 use Frootbox\Core\Media\Media;
 use Frootbox\Core\Navigation\ShowNavigation;
@@ -21,9 +22,11 @@ use Frootbox\Core\Seed\SeedException;
 use Frootbox\Core\Tests\Support\FixtureSite;
 use Frootbox\Core\Tests\Support\NotesTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
+use Symfony\Component\Console\Tester\CommandTester;
 
 #[CoversClass(Seeder::class)]
 #[CoversClass(SeedException::class)]
+#[CoversClass(SeedCommand::class)]
 final class SeederTest extends NotesTestCase
 {
     public function testRunsTheStepsOfAFile(): void
@@ -83,6 +86,19 @@ final class SeederTest extends NotesTestCase
         self::assertNotNull($medium);
         self::assertSame(320, $medium->width);
         self::assertFileExists($folder . '/media/roastery.jpg', 'The seed keeps its file, the upload is a copy.');
+    }
+
+    public function testSeveralFilesRunAsOneSeed(): void
+    {
+        // Decision 0391: the pages added to a takeover name its pages.
+        $paths = $this->get(ProjectPaths::class);
+        file_put_contents($paths->var('site.yaml'), "- page.create: { layout: acme/base/Page, translations: { de: { title: Start } } }\n  as: start\n");
+        file_put_contents($paths->var('more.yaml'), "- page.create: { layout: acme/base/Page, parentId: '\${start.id}', translations: { de: { title: Flyer } } }\n");
+        $tester = new CommandTester(new SeedCommand($this->get(Seeder::class)));
+
+        self::assertSame(0, $tester->execute(['file' => [$paths->var('site.yaml'), $paths->var('more.yaml')]]), $tester->getDisplay());
+        self::assertSame(2, $this->get(Revisions::class)->count(), 'Two drafts, the second below the first.');
+        self::assertStringContainsString('Ran 2 step(s).', $tester->getDisplay());
     }
 
     public function testLeavesNothingBehindWhenAStepFails(): void
