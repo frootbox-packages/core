@@ -62,6 +62,14 @@ final readonly class UpdatePage implements Action, Scoped
         }
         $translations = null === $this->translations ? $current->translations : $editor->translations('page.update', $this->translations, $current->translations);
 
+        // A page that changes to a layout with start blocks gets them, with
+        // the heading of the old layout (decision 0395).
+        if (null !== $this->layout && $this->layout !== $current->layout && !($start = StartBlocks::of($components, $this->layout))->none()) {
+            $old = $components->layout($current->layout);
+            $new = $components->layout($this->layout);
+            $translations = array_map(static fn(TranslationData $translation): TranslationData => $translation->withContent($start->change($translation->content, $old, $new, $components)), $translations);
+        }
+
         return $editor->saveDraft('page.update', $this->id, $current->with(
             layout: $this->layout,
             variant: $this->variant,

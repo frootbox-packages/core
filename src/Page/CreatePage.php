@@ -77,13 +77,7 @@ final readonly class CreatePage implements Action, Scoped
      */
     private function withStart(Components $components): array
     {
-        $areas = [];
-
-        foreach ($components->layout($this->layout)->areas ?? [] as $area) {
-            if ([] !== $area->start) {
-                $areas[$area->name] = array_map(static fn(string $block): array => ['block' => $block], $area->start);
-            }
-        }
+        $areas = StartBlocks::of($components, $this->layout)->areas();
 
         if ([] === $areas || [] === $this->translations || array_is_list($this->translations)) {
             return $this->translations;
