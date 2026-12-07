@@ -69,6 +69,7 @@ final class BlockSchema
         'area.min' => 'The fewest blocks, checked when the page is published.',
         'area.max' => 'The most blocks.',
         'area.level' => 'The heading level the blocks inside start at, e.g. `2` for a sidebar that never holds the h1. Without one the core works it out.',
+        'area.start' => 'Only in a layout: the blocks a new page gets in this area, e.g. `[PageHeader]`; a short name is a block of the same extension. A page created with areas of its own keeps them.',
         'object.type' => 'The type of the objects, e.g. `frootbox/news/article`. A block with `plugin: true` takes the type of its plugin.',
         'object.fields' => 'The fields, as [fields](#fields). Required.',
         'example.variant' => 'The variant to show. Without one every variant shows the example.',

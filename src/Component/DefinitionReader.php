@@ -98,6 +98,8 @@ final readonly class DefinitionReader
         'min' => ['type' => 'integer', 'minimum' => 0],
         'max' => ['type' => 'integer', 'minimum' => 1],
         'level' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 6],
+        // Blocks a new page gets in this area of its layout (decision 0394).
+        'start' => ['type' => 'array', 'items' => ['type' => 'string']],
     ];
 
     /**
@@ -396,6 +398,20 @@ final readonly class DefinitionReader
                 }
             }
 
+            $start = [];
+
+            foreach (\is_array($definition['start'] ?? null) ? $definition['start'] : [] as $block) {
+                $block = \is_string($block) ? $block : '';
+
+                if (!ComponentName::isLocal($block) && !ComponentName::isValid($block)) {
+                    $errors->add($where, $path . '.start', \sprintf('"%s" is not a block name, e.g. PageHeader or frootbox/theme-base/PageHeader', $block));
+
+                    continue;
+                }
+
+                $start[] = ComponentName::resolve($block, $package);
+            }
+
             $min = $definition['min'] ?? null;
             $max = $definition['max'] ?? null;
 
@@ -407,6 +423,7 @@ final readonly class DefinitionReader
                 \is_int($min) ? $min : null,
                 \is_int($max) ? $max : null,
                 \is_int($definition['level'] ?? null) ? $definition['level'] : null,
+                $start,
             );
         }
 

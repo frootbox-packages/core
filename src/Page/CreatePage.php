@@ -62,9 +62,45 @@ final readonly class CreatePage implements Action, Scoped
         }
 
         $id = Ulid::generate();
-        $translations = $editor->translations('page.create', $this->translations);
+        $translations = $editor->translations('page.create', $this->withStart($components));
         $data = new PageData($this->parentId, $editor->position($id, $this->parentId, $this->position), $this->layout, $this->variant, $translations);
 
         return $editor->saveDraft('page.create', $id, $data);
+    }
+
+    /**
+     * The translations with the start blocks of the layout, e.g. a page
+     * header, in every language that brings no areas of its own (decision
+     * 0394).
+     *
+     * @return array<mixed>
+     */
+    private function withStart(Components $components): array
+    {
+        $areas = [];
+
+        foreach ($components->layout($this->layout)->areas ?? [] as $area) {
+            if ([] !== $area->start) {
+                $areas[$area->name] = array_map(static fn(string $block): array => ['block' => $block], $area->start);
+            }
+        }
+
+        if ([] === $areas || [] === $this->translations || array_is_list($this->translations)) {
+            return $this->translations;
+        }
+
+        $translations = [];
+
+        foreach ($this->translations as $language => $value) {
+            $content = \is_array($value) ? $value['content'] ?? [] : null;
+
+            if (\is_array($value) && \is_array($content) && !\array_key_exists('areas', $content)) {
+                $value['content'] = [...$content, 'areas' => $areas];
+            }
+
+            $translations[$language] = $value;
+        }
+
+        return $translations;
     }
 }

@@ -17,6 +17,7 @@ final readonly class Area
     /**
      * @param list<string>|null $allow Full block names, null for all blocks
      * @param int|null          $level The level its headings start at, e.g. 2 for a sidebar that never has the h1 (decision 0129)
+     * @param list<string>      $start Full block names a new page gets in this area of its layout, e.g. a page header (decision 0394)
      */
     public function __construct(
         public string $name,
@@ -26,6 +27,7 @@ final readonly class Area
         public ?int $min = null,
         public ?int $max = null,
         public ?int $level = null,
+        public array $start = [],
     ) {}
 
     /**
