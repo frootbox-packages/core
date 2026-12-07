@@ -101,6 +101,16 @@ final class SeederTest extends NotesTestCase
         self::assertStringContainsString('Ran 2 step(s).', $tester->getDisplay());
     }
 
+    public function testASinglePathAsTextIsOneFile(): void
+    {
+        // ArrayInput gives a string for an argument with many values; it ran nothing and succeeded.
+        $tester = new CommandTester(new SeedCommand($this->get(Seeder::class)));
+
+        self::assertSame(0, $tester->execute(['file' => 'acme/site:demo/seed.yaml']), $tester->getDisplay());
+        self::assertSame(2, $this->get(Pages::class)->count());
+        self::assertStringContainsString('Ran 6 step(s).', $tester->getDisplay());
+    }
+
     public function testLeavesNothingBehindWhenAStepFails(): void
     {
         $file = $this->get(ProjectPaths::class)->var('seed.yaml');

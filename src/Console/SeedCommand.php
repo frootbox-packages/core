@@ -45,7 +45,8 @@ final class SeedCommand extends Command
 
             // Several files are one seed (decision 0391), e.g. a takeover from
             // Frootbox 1 and the pages added to it, which name its pages.
-            foreach (\is_array($paths) ? $paths : [] as $path) {
+            // A single path as a string, e.g. from ArrayInput, is one file, not none.
+            foreach (\is_array($paths) ? $paths : [$paths] as $path) {
                 $steps = [...$steps, ...$this->seeder->read($this->seeder->file(\is_string($path) ? $path : '', (string) getcwd()))];
             }
 
