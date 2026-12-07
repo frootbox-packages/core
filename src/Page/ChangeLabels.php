@@ -39,6 +39,7 @@ final readonly class ChangeLabels
         'unpublishAt' => 'Take offline on',
         'parentId' => 'Position in the sitemap',
         'sortKey' => 'Position in the sitemap',
+        'position' => 'Position in the sitemap',
         'locked' => 'Locked for visitors',
         'excludeFromSearchEngines' => 'Search engines',
         'excludeFromSiteSearch' => 'Search on the website',

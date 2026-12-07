@@ -213,6 +213,7 @@ use Frootbox\Core\Page\RemoveListEntry;
 use Frootbox\Core\Page\RestorePage;
 use Frootbox\Core\Page\SchedulePage;
 use Frootbox\Core\Page\ShowPage;
+use Frootbox\Core\Page\ShowPageChanges;
 use Frootbox\Core\Page\ShowPageHistory;
 use Frootbox\Core\Page\ShowPageTree;
 use Frootbox\Core\Page\SuggestSlug;
@@ -399,7 +400,7 @@ final class CoreExtension implements Extension
             $registry->action($action);
         }
 
-        foreach ([ShowPageTree::class, ShowPage::class, ShowOutline::class, ListPageVersions::class, ShowPageHistory::class, SuggestSlug::class, ListLayouts::class, ListBlocks::class, ListBlockGroups::class, ListIcons::class] as $query) {
+        foreach ([ShowPageTree::class, ShowPage::class, ShowOutline::class, ListPageVersions::class, ShowPageHistory::class, ShowPageChanges::class, SuggestSlug::class, ListLayouts::class, ListBlocks::class, ListBlockGroups::class, ListIcons::class] as $query) {
             $registry->query($query);
         }
 
