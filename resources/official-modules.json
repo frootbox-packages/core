@@ -57,7 +57,7 @@
     {
         "name": "frootbox/seo",
         "title": "SEO",
-        "description": "Sitemap, robots.txt, Open Graph, structured data and a check of every page"
+        "description": "Sitemap, robots.txt, llms.txt, Open Graph, structured data and a check of every page"
     },
     {
         "name": "frootbox/shop",
