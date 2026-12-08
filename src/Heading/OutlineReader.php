@@ -94,6 +94,11 @@ final readonly class OutlineReader
 
         foreach ($document->querySelectorAll('h1, h2, h3, h4, h5, h6') as $element) {
             $level = max(1, min(6, (int) substr(strtolower($element->localName), 1)));
+            // A break by hand (decision 0398) separates words like a space.
+            foreach ($element->querySelectorAll('br') as $break) {
+                $break->replaceWith(' ');
+            }
+
             $text = trim((string) preg_replace('/\s+/u', ' ', $element->textContent ?? ''));
             $counted = $rendered[$next] ?? null;
 

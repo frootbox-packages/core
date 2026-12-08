@@ -30,7 +30,7 @@ final class OutlineTest extends NotesTestCase
     public function testListsTheHeadingsWithTheirLevelBlockAndNotes(): void
     {
         $id = $this->page('acme/outline/Page', 'Über uns', ['title' => 'Über uns', 'intro' => self::richText([3, 'Tiny'])], [
-            ['block' => 'acme/outline/Faq', 'fields' => ['title' => 'Fragen', 'items' => [['question' => 'Bio?'], ['question' => 'Fair & direkt?']]]],
+            ['block' => 'acme/outline/Faq', 'fields' => ['title' => "Fragen\nund Antworten", 'items' => [['question' => 'Bio?'], ['question' => 'Fair & direkt?']]]],
         ]);
         $outline = $this->runner()->ask(new ShowOutline($id));
         $faq = $outline[2]->blockId;
@@ -39,7 +39,7 @@ final class OutlineTest extends NotesTestCase
         self::assertEquals([
             new OutlineHeading(1, 'Über uns', 0, null, 'title'),
             new OutlineHeading(2, 'Tiny', 3, null, 'intro', [OutlineHeading::ADJUSTED]),
-            new OutlineHeading(2, 'Fragen', 0, $faq, 'title'),
+            new OutlineHeading(2, 'Fragen und Antworten', 0, $faq, 'title'),
             new OutlineHeading(3, 'Bio?', 1, $faq, 'items/0/question'),
             new OutlineHeading(3, 'Fair & direkt?', 1, $faq, 'items/1/question'),
             new OutlineHeading(2, 'Contact', notes: [OutlineHeading::FIXED]),

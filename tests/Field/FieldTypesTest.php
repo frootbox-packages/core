@@ -73,7 +73,7 @@ final class FieldTypesTest extends TestCase
         $schema = $this->types->schemaFor($this->fields);
 
         self::assertSame(['title', 'slides'], $schema['required']);
-        self::assertSame(['type' => 'string', 'maxLength' => 80, 'pattern' => '^[^\r\n]*$'], self::at($schema, 'properties', 'title'));
+        self::assertSame(['type' => 'string', 'maxLength' => 80], self::at($schema, 'properties', 'title'));
         self::assertSame(['type' => 'string', 'maxLength' => 5000], self::at($schema, 'properties', 'intro'));
         self::assertSame(5, self::at($schema, 'properties', 'slides', 'maxItems'));
         self::assertSame(['title'], self::at($schema, 'properties', 'slides', 'items', 'required'));
@@ -82,7 +82,7 @@ final class FieldTypesTest extends TestCase
     public function testChecksValues(): void
     {
         $values = [
-            'title' => "Two\nlines",
+            'title' => str_repeat('x', 81),
             'text' => ['type' => 'doc', 'content' => [['type' => 'image']]],
             'button' => ['url' => 'javascript:alert(1)'],
             'slides' => [['title' => 'ok'], ['title' => 'ok', 'link' => ['url' => 'data:x']], ['link' => ['url' => '/x']]],
@@ -139,6 +139,24 @@ final class FieldTypesTest extends TestCase
         self::assertInstanceOf(\Stringable::class, $output);
         self::assertSame('Hafenstraße 12<br>20457 Hamburg<br>&lt;Hof&gt;', (string) $output);
         self::assertSame("Eine Zeile\nzwei", $type->output("Eine Zeile\nzwei", new Field('title', 'text', 'Title')), 'A single line field stays as it is, Twig escapes it.');
+    }
+
+    public function testBreaksAHeadlineByHand(): void
+    {
+        $type = $this->types->get('headline');
+        $field = new Field('title', 'headline', 'Title');
+
+        $output = $type->output("Hey! Wir sind\r\n die <Kaffeerösterei>", $field);
+        self::assertInstanceOf(\Stringable::class, $output);
+        self::assertSame('Hey! Wir sind<br>die &lt;Kaffeerösterei&gt;', (string) $output);
+        self::assertSame('<b>Eine Zeile</b>', $type->output('<b>Eine Zeile</b>', $field), 'Without a break it stays as it is, Twig escapes it.');
+        $output = $type->output("\nOben\n\n\nunten\n", $field);
+        self::assertInstanceOf(\Stringable::class, $output);
+        self::assertSame('Oben<br>unten', (string) $output, 'No empty line at the start, the end or in between.');
+        self::assertInstanceOf(HeadlineType::class, $type);
+        self::assertSame('Hey! Wir sind die Rösterei', $type->searchText("Hey! Wir sind\ndie Rösterei", $field));
+        $schema = ['type' => 'object', 'properties' => ['title' => $type->valueSchema($field)]];
+        self::assertSame([], new InputValidator()->errors($schema, ['title' => "Zwei\r\nZeilen"]), 'The schema takes the break, also from a form.');
     }
 
     public function testKnowsItsTypes(): void

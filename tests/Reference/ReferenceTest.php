@@ -39,7 +39,7 @@ final class ReferenceTest extends NotesTestCase
         self::assertStringContainsString('## `action(string $class)`', $pages['registry.md']);
         self::assertStringNotContainsString('forPackage', $pages['registry.md'], 'Nothing internal.');
         self::assertStringContainsString("| `{{ heading('title') }}` | the field as a heading", $pages['twig.md']);
-        self::assertStringContainsString('| `headline` | A single line for a heading |', $pages['field-types.md']);
+        self::assertStringContainsString('| `headline` | A line for a heading, with breaks set by hand |', $pages['field-types.md']);
         self::assertStringContainsString("## `image`\n\nAn image from the media library:\n\n```\n{\"media\": \"01J…\"", $pages['field-types.md'], 'Each type with the format of its value.');
 
         self::assertStringContainsString('| `widget` | `true` or `false` | ✓ | ✓ |  | ', $pages['block-schema.md'], 'Each key with its value and where it may stand.');
