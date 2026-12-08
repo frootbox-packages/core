@@ -43,6 +43,9 @@ use Frootbox\Core\Language\Script;
  *       layouts:
  *         only: [frootbox/theme-base/Page]
  *       icon: assets/icon.png
+ *       text-sizes:
+ *         large: { label: Large, size: size-l, leading: '1.4' }
+ *         huge: false       # drops the size of a parent
  *
  * Tokens become CSS variables such as --color-primary. Those with a type
  * may be changed by editors, the short form stays fixed; fonts are what a
@@ -55,10 +58,14 @@ use Frootbox\Core\Language\Script;
  * shows (decision 0106). Blocks and layouts say which of others the
  * theme offers editors (decision 0162). The icon is a square PNG, best
  * 512 pixels, from which the core makes the favicon (decision 0318).
+ * Text sizes are what editors may give a paragraph of rich text, values
+ * from tokens or CSS (decision 0397).
  */
 final readonly class Theme
 {
-    private const array KEYS = ['parent', 'tokens', 'fonts', 'scripts', 'fields', 'navigations', 'blocks', 'layouts', 'design', 'icon'];
+    private const array KEYS = ['parent', 'tokens', 'fonts', 'scripts', 'fields', 'navigations', 'blocks', 'layouts', 'design', 'icon', 'text-sizes'];
+
+    private const array TEXT_SIZE = ['label', 'size', 'leading'];
 
     private const array FONT = ['label', 'family', 'files', 'fallback'];
 
@@ -79,6 +86,7 @@ final readonly class Theme
      * @param array<string, Frame>|null      $places      Frames of the design page, null if a parent names them (decision 0208)
      * @param array<string, Frame>|null      $surfaces    As $places
      * @param string|null                    $icon        Absolute path of a square PNG for the favicon (decision 0318)
+     * @param array<string, TextSize|false>  $textSizes   By name, false drops a size of a parent (decision 0397)
      */
     public function __construct(
         public string $name,
@@ -95,6 +103,7 @@ final readonly class Theme
         public ?array $places = null,
         public ?array $surfaces = null,
         public ?string $icon = null,
+        public array $textSizes = [],
     ) {}
 
     public static function fromPackage(ExtensionPackage $package): ?self
@@ -149,7 +158,61 @@ final readonly class Theme
         $definitions = [];
         $flat = self::flatten($tokens, '', $where, $definitions);
 
-        return new self($package->name, $package->path, $parent, $flat, $navigations, $definitions, self::fonts($package->theme['fonts'] ?? [], $where, $package->path), $fields, self::scripts($package->theme['scripts'] ?? [], $where), Offer::from($package->theme['blocks'] ?? null, 'blocks', $where), Offer::from($package->theme['layouts'] ?? null, 'layouts', $where), Frame::list($package->theme['design'] ?? null, Frame::PLACES, $package->name, $where), Frame::list($package->theme['design'] ?? null, Frame::SURFACES, $package->name, $where), self::icon($package->theme['icon'] ?? null, $where, $package->path));
+        return new self($package->name, $package->path, $parent, $flat, $navigations, $definitions, self::fonts($package->theme['fonts'] ?? [], $where, $package->path), $fields, self::scripts($package->theme['scripts'] ?? [], $where), Offer::from($package->theme['blocks'] ?? null, 'blocks', $where), Offer::from($package->theme['layouts'] ?? null, 'layouts', $where), Frame::list($package->theme['design'] ?? null, Frame::PLACES, $package->name, $where), Frame::list($package->theme['design'] ?? null, Frame::SURFACES, $package->name, $where), self::icon($package->theme['icon'] ?? null, $where, $package->path), self::textSizes($package->theme['text-sizes'] ?? [], $where));
+    }
+
+    /**
+     * @return array<string, TextSize|false>
+     */
+    private static function textSizes(mixed $sizes, string $where): array
+    {
+        if (!\is_array($sizes)) {
+            throw new ThemeException(\sprintf('%s: "text-sizes" must list the sizes by name, e.g. "large: { label: Large, size: size-l }".', $where));
+        }
+
+        $list = [];
+
+        foreach ($sizes as $name => $size) {
+            $name = (string) $name;
+
+            if (1 !== preg_match(self::TOKEN_NAME, $name) || 'normal' === $name) {
+                throw new ThemeException(\sprintf('%s: the text size "%s" needs a lower case name with dashes other than "normal", which is text without a size of its own.', $where, $name));
+            }
+
+            if (false === $size) {
+                $list[$name] = false;
+
+                continue;
+            }
+
+            $unknown = \is_array($size) ? array_diff(array_map(strval(...), array_keys($size)), self::TEXT_SIZE) : [];
+
+            if ([] !== $unknown) {
+                throw new ThemeException(\sprintf('%s: the text size "%s" contains unknown keys: %s. Allowed are %s.', $where, $name, implode(', ', $unknown), implode(', ', self::TEXT_SIZE)));
+            }
+
+            $label = \is_array($size) ? ($size['label'] ?? null) : null;
+            $value = \is_array($size) ? self::cssValue($size['size'] ?? null) : null;
+            $given = \is_array($size) ? $size['leading'] ?? null : null;
+            $leading = null === $given ? null : self::cssValue($given);
+
+            if (!\is_string($label) || '' === trim($label) || null === $value || (null !== $given && null === $leading)) {
+                throw new ThemeException(\sprintf('%s: the text size "%s" needs a "label" and a "size", e.g. "{ label: Large, size: size-l }"; "size" and "leading" are tokens or CSS values without ; { } < > or a backslash.', $where, $name));
+            }
+
+            $list[$name] = new TextSize($name, trim($label), $value, $leading);
+        }
+
+        return $list;
+    }
+
+    private static function cssValue(mixed $value): ?string
+    {
+        if (\is_int($value) || \is_float($value)) {
+            $value = (string) $value;
+        }
+
+        return \is_string($value) && '' !== trim($value) && 1 !== preg_match(self::UNSAFE, $value) ? trim($value) : null;
     }
 
     /**

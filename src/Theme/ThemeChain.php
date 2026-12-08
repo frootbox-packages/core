@@ -201,6 +201,35 @@ final readonly class ThemeChain
     }
 
     /**
+     * The sizes editors may give a paragraph of rich text, by name in the
+     * order of the parents; a child replaces a size of the same name or
+     * drops it with false (decision 0397).
+     *
+     * @return array<string, TextSize>
+     */
+    public function textSizes(): array
+    {
+        $sizes = [];
+
+        foreach (array_reverse($this->themes) as $theme) {
+            $sizes = [...$sizes, ...$theme->textSizes];
+        }
+
+        return array_filter($sizes, static fn(TextSize|false $size): bool => false !== $size);
+    }
+
+    /**
+     * The classes of the text sizes, e.g.
+     * ".text-size-large{font-size:var(--size-l);}".
+     */
+    public function textSizeCss(): string
+    {
+        $tokens = $this->tokens();
+
+        return implode('', array_map(static fn(TextSize $size): string => $size->css($tokens), $this->textSizes()));
+    }
+
+    /**
      * The tokens of each script, children overriding their parents per
      * token (decision 0159).
      *

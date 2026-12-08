@@ -14,6 +14,7 @@ use Frootbox\Core\Field\FieldType;
 use Frootbox\Core\Field\FieldTypes;
 use Frootbox\Core\Field\HasParts;
 use Frootbox\Core\Field\OutputsHeadings;
+use Frootbox\Core\Field\Types\RichTextType;
 use Frootbox\Core\Heading\Headings;
 use Frootbox\RichText\Html;
 use Twig\Markup;
@@ -74,6 +75,13 @@ final readonly class Scope
             $output = $type->outputWithHeadings($value, $field, static fn(int $rank, string $content): int => $headings->take($rank, $content, $path));
         } else {
             $output = $type->output($value, $field);
+        }
+
+        // The text sizes the toolbar offers for paragraphs (decision 0397).
+        $sizes = $type instanceof RichTextType ? array_keys($type->textSizes($field)) : [];
+
+        if ([] !== $sizes) {
+            $extra['data-fb-sizes'] = implode(' ', $sizes);
         }
 
         // A preview shows what visitors see, with light marks (decision 0156).

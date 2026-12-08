@@ -116,6 +116,13 @@ final readonly class Document
             $lines[] = '<style>@layer tokens {' . $tokens . '}</style>';
         }
 
+        // Sizes editors chose beat the rules of blocks; the CSS of a theme, loaded later, may still change them (decision 0397).
+        $sizes = $this->themes->textSizeCss();
+
+        if ('' !== $sizes) {
+            $lines[] = '<style>@layer theme {' . $sizes . '}</style>';
+        }
+
         $lines = [...$lines, $this->tags->styles($assets), ...$head->tags(), $tool, $this->tags->scripts($assets)];
 
         return \sprintf(

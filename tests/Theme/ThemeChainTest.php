@@ -154,6 +154,32 @@ final class ThemeChainTest extends TestCase
         self::assertSame(['brand' => ['type' => 'headline'], 'note' => ['type' => 'headline'], 'instagram' => ['type' => 'link']], $chain->fields());
     }
 
+    public function testCollectsTheTextSizesOfTheThemes(): void
+    {
+        // Decision 0397: a child replaces a size of the same name or drops it, the order stays the parent's.
+        $chain = ThemeChain::resolve(new Extensions([
+            self::theme('acme/a', ['tokens' => ['size-s' => '0.9rem', 'size-l' => '1.4rem', 'leading' => '1.3'], 'text-sizes' => [
+                'small' => ['label' => 'Small', 'size' => 'size-s'],
+                'large' => ['label' => 'Large', 'size' => 'size-l'],
+                'huge' => ['label' => 'Huge', 'size' => '3rem'],
+            ]]),
+            self::theme('acme/b', ['parent' => 'acme/a', 'text-sizes' => [
+                'large' => ['label' => 'Bigger', 'size' => 'clamp(1rem, 2vw, 2rem)', 'leading' => 'leading'],
+                'huge' => false,
+                'lead' => ['label' => 'Introduction', 'size' => 'size-l', 'leading' => 1.4],
+            ]]),
+        ]), 'acme/b');
+
+        self::assertSame(['small', 'large', 'lead'], array_keys($chain->textSizes()));
+        self::assertSame('Bigger', $chain->textSizes()['large']->label);
+        self::assertSame(
+            '.text-size-small{font-size:var(--size-s);}.text-size-large{font-size:clamp(1rem, 2vw, 2rem);line-height:var(--leading);}.text-size-lead{font-size:var(--size-l);line-height:1.4;}',
+            $chain->textSizeCss(),
+            'Names of tokens become their variables, other values stay as written.',
+        );
+        self::assertSame('', ThemeChain::resolve(FixtureSite::extensions(), 'acme/site')->textSizeCss(), 'Without sizes no rules.');
+    }
+
     public function testWorksWithoutTheme(): void
     {
         $chain = ThemeChain::resolve(FixtureSite::extensions(), null);
@@ -194,6 +220,11 @@ final class ThemeChainTest extends TestCase
         yield 'frame with unknown key' => [new Extensions([self::theme('acme/a', ['design' => ['surfaces' => ['dark' => ['label' => 'Dark', 'block' => 'Section', 'area' => 'first', 'class' => 'dark']]]])]), 'acme/a', '"design.surfaces.dark" contains unknown keys: class. Allowed are label, block, variant, area, options'];
         yield 'frame with a bad name' => [new Extensions([self::theme('acme/a', ['design' => ['places' => ['Column' => ['label' => 'Column', 'block' => 'Section', 'area' => 'first']]]])]), 'acme/a', 'the name must be small letters'];
         yield 'field as text' => [new Extensions([self::theme('acme/a', ['fields' => ['address' => 'text']])]), 'acme/a', 'or be false to drop it from a parent'];
+        yield 'text sizes as a list' => [new Extensions([self::theme('acme/a', ['text-sizes' => 'small'])]), 'acme/a', '"text-sizes" must list the sizes by name'];
+        yield 'text size named normal' => [new Extensions([self::theme('acme/a', ['text-sizes' => ['normal' => ['label' => 'Normal', 'size' => '1rem']]])]), 'acme/a', 'other than "normal"'];
+        yield 'text size without size' => [new Extensions([self::theme('acme/a', ['text-sizes' => ['large' => ['label' => 'Large']]])]), 'acme/a', 'the text size "large" needs a "label" and a "size"'];
+        yield 'unsafe text size' => [new Extensions([self::theme('acme/a', ['text-sizes' => ['large' => ['label' => 'Large', 'size' => '2rem}body{x:y']]])]), 'acme/a', 'the text size "large" needs a "label" and a "size"'];
+        yield 'text size with unknown key' => [new Extensions([self::theme('acme/a', ['text-sizes' => ['large' => ['label' => 'Large', 'size' => '2rem', 'weight' => 700]]])]), 'acme/a', 'the text size "large" contains unknown keys: weight'];
         yield 'bad parent' => [new Extensions([self::theme('acme/a', ['parent' => 5])]), 'acme/a', '"parent" must be the package name of a theme'];
     }
 

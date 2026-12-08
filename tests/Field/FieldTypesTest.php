@@ -25,6 +25,10 @@ use Frootbox\Core\Field\Types\RichTextType;
 use Frootbox\Core\Field\Types\TextType;
 use Frootbox\Core\Tests\Support\FixtureSite;
 use Frootbox\Core\Tests\Support\TemporaryProject;
+use Frootbox\Core\Theme\TextSize;
+use Frootbox\Core\Theme\Theme;
+use Frootbox\Core\Theme\ThemeChain;
+use Frootbox\RichText\RichText;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -139,6 +143,32 @@ final class FieldTypesTest extends TestCase
         self::assertInstanceOf(\Stringable::class, $output);
         self::assertSame('Hafenstraße 12<br>20457 Hamburg<br>&lt;Hof&gt;', (string) $output);
         self::assertSame("Eine Zeile\nzwei", $type->output("Eine Zeile\nzwei", new Field('title', 'text', 'Title')), 'A single line field stays as it is, Twig escapes it.');
+    }
+
+    public function testGivesParagraphsTheTextSizesTheFieldOffers(): void
+    {
+        // Decision 0397: sizes of the theme, limited by "sizes" of the field.
+        $themes = new ThemeChain([new Theme('acme/a', '/tmp/acme/a', textSizes: [
+            'small' => new TextSize('small', 'Small', 'size-s'),
+            'large' => new TextSize('large', 'Large', 'size-l'),
+        ])]);
+        $type = new RichTextType(RichText::standard(), $themes);
+        $value = ['type' => 'doc', 'content' => [
+            ['type' => 'paragraph', 'attrs' => ['size' => 'large'], 'content' => [['type' => 'text', 'text' => 'Big']]],
+            ['type' => 'paragraph', 'attrs' => ['size' => 'small'], 'content' => [['type' => 'text', 'text' => 'Small']]],
+        ]];
+        $html = static function (array $settings) use ($type, $value): string {
+            /** @var array<string, mixed> $settings */
+            $output = $type->output($value, new Field('text', 'richtext', 'Text', settings: $settings));
+
+            return (string) $output;
+        };
+
+        self::assertSame('<p class="text-size-large">Big</p><p class="text-size-small">Small</p>', $html([]));
+        self::assertSame('<p class="text-size-large">Big</p><p>Small</p>', $html(['sizes' => ['large']]));
+        self::assertSame('<p>Big</p><p>Small</p>', $html(['sizes' => false]));
+        self::assertSame(['large'], array_keys($type->textSizes(new Field('text', 'richtext', 'Text', settings: ['sizes' => ['large', 'gone']]))));
+        self::assertSame([], $type->validate($value, new Field('text', 'richtext', 'Text', settings: ['sizes' => false])), 'A size the field does not offer is no error.');
     }
 
     public function testBreaksAHeadlineByHand(): void
