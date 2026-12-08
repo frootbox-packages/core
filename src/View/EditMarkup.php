@@ -117,7 +117,12 @@ final readonly class EditMarkup
                     return $whole;
                 }
 
-                return \sprintf('<%1$s%2$s %3$s>%4$s%5$s%6$s</%1$s>', $match[1][0], rtrim($attributes), $match[4][0], $match[3][0], $match[5][0], $match[6][0]);
+                // The class of a text size joins the classes of the element (decision 0399).
+                $marks = $match[4][0];
+                $class = 1 === preg_match('/\sclass="([^"]*)"/', ' ' . $marks, $found) ? $found[1] : '';
+                $marks = '' === $class ? $marks : trim(preg_replace('/(^|\s)class="[^"]*"/', '', $marks) ?? $marks);
+
+                return \sprintf('<%1$s%2$s %3$s>%4$s%5$s%6$s</%1$s>', $match[1][0], rtrim(TextSizes::withClass($attributes, $class)), $marks, $match[3][0], $match[5][0], $match[6][0]);
             },
             $html,
             flags: \PREG_OFFSET_CAPTURE,

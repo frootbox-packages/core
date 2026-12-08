@@ -219,6 +219,24 @@ final readonly class ThemeChain
     }
 
     /**
+     * The text sizes a field offers by its setting "sizes": true for all,
+     * a list of names for those, false for none; left out gives what
+     * $byDefault says (decisions 0397 and 0399).
+     *
+     * @return array<string, TextSize>
+     */
+    public function offeredSizes(mixed $setting, bool $byDefault): array
+    {
+        $setting ??= $byDefault;
+
+        return match (true) {
+            true === $setting => $this->textSizes(),
+            \is_array($setting) => array_filter($this->textSizes(), static fn(TextSize $size): bool => \in_array($size->name, $setting, true)),
+            default => [],
+        };
+    }
+
+    /**
      * The classes of the text sizes, e.g.
      * ".text-size-large{font-size:var(--size-l);}".
      */

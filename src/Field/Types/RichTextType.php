@@ -11,6 +11,7 @@ namespace Frootbox\Core\Field\Types;
 use Closure;
 use Frootbox\Core\Field\AsFieldType;
 use Frootbox\Core\Field\Field;
+use Frootbox\Core\Field\HasTextSizes;
 use Frootbox\Core\Field\OutputsHeadings;
 use Frootbox\Core\Field\Searchable;
 use Frootbox\Core\Theme\TextSize;
@@ -33,7 +34,7 @@ use Twig\Markup;
  * allows none.
  */
 #[AsFieldType('richtext', 'Formatted text with paragraphs, lists and links')]
-final readonly class RichTextType implements OutputsHeadings, Searchable
+final readonly class RichTextType implements HasTextSizes, OutputsHeadings, Searchable
 {
     public const int RANKS = 3;
 
@@ -85,14 +86,7 @@ final readonly class RichTextType implements OutputsHeadings, Searchable
      */
     public function textSizes(Field $field): array
     {
-        $allowed = $field->setting('sizes', true);
-        $sizes = $this->themes->textSizes();
-
-        return match (true) {
-            false === $allowed => [],
-            \is_array($allowed) => array_filter($sizes, static fn(TextSize $size): bool => \in_array($size->name, $allowed, true)),
-            default => $sizes,
-        };
+        return $this->themes->offeredSizes($field->setting('sizes'), true);
     }
 
     /**

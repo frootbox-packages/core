@@ -13,8 +13,9 @@ use Frootbox\Core\Field\Field;
 use Frootbox\Core\Field\FieldType;
 use Frootbox\Core\Field\FieldTypes;
 use Frootbox\Core\Field\HasParts;
+use Frootbox\Core\Field\HasTextSizes;
 use Frootbox\Core\Field\OutputsHeadings;
-use Frootbox\Core\Field\Types\RichTextType;
+use Frootbox\Core\Field\Types\TextType;
 use Frootbox\Core\Heading\Headings;
 use Frootbox\RichText\Html;
 use Twig\Markup;
@@ -34,6 +35,8 @@ final readonly class Scope
      * @param EditMarkup|null      $markup   In the editing mode, for users who may change the page (decision 0119)
      * @param string               $path     Where these fields are inside the block, e.g. "slides/0/"
      * @param Headings|null        $headings On a page, to give headings their level (decision 0129)
+     * @param array<string, string> $sizes    The text sizes of the block or layout by path (decision 0399)
+     * @param string                $key      Where these fields are, entries by id, e.g. "slides/k3f9x2ab/"
      */
     public function __construct(
         private array $fields,
@@ -42,15 +45,20 @@ final readonly class Scope
         private ?EditMarkup $markup = null,
         private string $path = '',
         private ?Headings $headings = null,
+        private array $sizes = [],
+        private string $key = '',
     ) {}
 
     /**
      * The same fields at a place inside the block, e.g. "slides/0/".
+     *
+     * @param array<string, string> $sizes
      */
-    public function within(?EditMarkup $markup, string $path, ?Headings $headings = null): self
+    public function within(?EditMarkup $markup, string $path, ?Headings $headings = null, array $sizes = [], string $key = ''): self
     {
-        return new self($this->fields, $this->values, $this->types, $markup, $path, $headings);
+        return new self($this->fields, $this->values, $this->types, $markup, $path, $headings, $sizes, $key);
     }
+
 
     /**
      * The field ready for output, e.g. {{ slide.field('title') }}, or one
@@ -77,25 +85,32 @@ final readonly class Scope
             $output = $type->output($value, $field);
         }
 
-        // The text sizes the toolbar offers for paragraphs (decision 0397).
-        $sizes = $type instanceof RichTextType ? array_keys($type->textSizes($field)) : [];
+        // The text sizes editors may choose (decisions 0397 and 0399).
+        $sizes = $type instanceof HasTextSizes ? $type->textSizes($field) : [];
+        // A plain text field has one size for all of it, stored next to its value.
+        $size = $type instanceof TextType ? $sizes[$this->sizes[$this->key . $name] ?? ''] ?? null : null;
 
         if ([] !== $sizes) {
-            $extra['data-fb-sizes'] = implode(' ', $sizes);
+            $extra['data-fb-sizes'] = implode(' ', array_keys($sizes));
+        }
+
+        if (null !== $size) {
+            $extra = [...$extra, 'data-fb-size' => $size->name, 'class' => $size->className()];
         }
 
         // A preview shows what visitors see, with light marks (decision 0156).
         $visitor = null === $this->markup || $this->markup->anchors;
+        $sized = null !== $size && $visitor && (\is_string($output) || $output instanceof Markup) ? TextSizes::wrap($output, $size) : $output;
 
         return match (true) {
             // The paths first, so they keep the stored positions. For visitors without blank entries (decision 0144).
             $output instanceof ListValue => $visitor
-                ? $output->within($this->markup, $this->path . $name . '/', $this->headings)->withoutBlank()
-                : $output->within($this->markup, $this->path . $name . '/', $this->headings),
+                ? $output->within($this->markup, $this->path . $name . '/', $this->headings, $this->sizes, $this->key . $name . '/')->withoutBlank()
+                : $output->within($this->markup, $this->path . $name . '/', $this->headings, $this->sizes, $this->key . $name . '/'),
             // For visitors an empty field leaves out its element (decision 0144).
             $visitor && self::isEmpty($output) => EmptyElements::mark(),
-            null === $this->markup => $output,
-            \is_string($output) || $output instanceof Markup => $this->markup->field($this->path . $name, $field, $output, $value, $extra),
+            null === $this->markup => $sized,
+            $sized instanceof Markup || \is_string($sized) => $this->markup->field($this->path . $name, $field, $sized, $value, $extra),
             default => $output,
         };
     }

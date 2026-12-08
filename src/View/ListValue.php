@@ -37,10 +37,14 @@ final readonly class ListValue implements IteratorAggregate, Countable, Stringab
     /**
      * The entries with their places, e.g. "slides/0/", for the editing
      * mode (decision 0119) and the headings of the page (decision 0129).
+     * The text sizes of the block go along, named with the ids of the
+     * entries, e.g. "slides/k3f9x2ab/" (decision 0399).
+     *
+     * @param array<string, string> $sizes
      */
-    public function within(?EditMarkup $markup, string $path, ?Headings $headings = null): self
+    public function within(?EditMarkup $markup, string $path, ?Headings $headings = null, array $sizes = [], string $key = ''): self
     {
-        return new self(array_map(static fn(int $index, Scope $entry): Scope => $entry->within($markup, $path . $index . '/', $headings), array_keys($this->entries), $this->entries));
+        return new self(array_map(static fn(int $index, Scope $entry): Scope => $entry->within($markup, $path . $index . '/', $headings, $sizes, $key . ($entry->id() ?? $index) . '/'), array_keys($this->entries), $this->entries));
     }
 
     /**

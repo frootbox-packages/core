@@ -293,13 +293,14 @@ final readonly class ComponentRenderer
             ...$this->controllerData($component, $instance, $options),
             'id' => $instance->id,
             'options' => $options,
-            Frame::VARIABLE => new Frame($component, $instance, new Scope($component->variant($instance->variant)->fields($component->fields), $instance->fields, $this->types, $markup, headings: $headings), $depth, $assets, $headings),
+            Frame::VARIABLE => new Frame($component, $instance, new Scope($component->variant($instance->variant)->fields($component->fields), $instance->fields, $this->types, $markup, headings: $headings, sizes: $instance->sizes), $depth, $assets, $headings),
         ]);
 
+        // Text sizes of plain text fields move onto their elements (decision 0399).
         return match (true) {
-            null === $markup => EmptyElements::remove($html),
+            null === $markup => TextSizes::apply(EmptyElements::remove($html)),
             // A preview: the page as visitors get it, with light marks (decision 0156).
-            $markup->anchors => $markup->strip($markup->unwrap(EmptyElements::remove($html), keepRoot: ComponentKind::Block === $kind)),
+            $markup->anchors => TextSizes::apply($markup->strip($markup->unwrap(EmptyElements::remove($html), keepRoot: ComponentKind::Block === $kind))),
             default => $markup->unwrap($html, keepRoot: ComponentKind::Block === $kind),
         };
     }

@@ -1,0 +1,7 @@
+title: Sized theme
+# Text sizes for paragraphs and plain text fields (decisions 0397 and 0399).
+theme:
+  parent: acme/base
+  text-sizes:
+    small: { label: Small, size: '0.8rem' }
+    large: { label: Large, size: '1.4rem', leading: '1.3' }

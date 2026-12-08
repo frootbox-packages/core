@@ -25,12 +25,16 @@ final readonly class ContentField
      * @param string           $root "fields" for the layout, "areas" for a block
      * @param list<string|int> $path The way from there to the value
      * @param list<string|int> $keys The way from the fields of the layout or block
+     * @param list<string|int> $where The way to the block, [] for the layout
+     * @param string           $sizeKey The path with entries by id, as text sizes name it (decision 0399)
      */
     private function __construct(
         public Field $field,
         private string $root,
         private array $path,
         private array $keys,
+        private array $where = [],
+        public string $sizeKey = '',
     ) {}
 
     /**
@@ -64,6 +68,7 @@ final readonly class ContentField
         $segments = explode('/', $path);
         $fields = $component->fields;
         $keys = [];
+        $named = [];
         $values = ContentBlocks::at($content, [...$where, 'fields']);
 
         while (true) {
@@ -75,11 +80,12 @@ final readonly class ContentField
             }
 
             $keys[] = $name;
+            $named[] = $name;
 
             if ([] === $segments) {
                 $way = [...$where, 'fields', ...$keys];
 
-                return new self($field, (string) array_shift($way), $way, $keys);
+                return new self($field, (string) array_shift($way), $way, $keys, $where, implode('/', $named));
             }
 
             $segment = array_shift($segments);
@@ -98,6 +104,13 @@ final readonly class ContentField
 
             $keys[] = $index;
             $values = $entries[$index];
+            $id = $values['id'] ?? null;
+
+            if (!\is_string($id)) {
+                return ['/path' => \sprintf('The entry %s of the list "%s" has no id yet.', $segment, $name)];
+            }
+
+            $named[] = $id;
             $fields = $field->fields;
         }
     }
@@ -132,6 +145,48 @@ final readonly class ContentField
         $content[$this->root] = self::put(\is_array($content[$this->root] ?? null) ? $content[$this->root] : [], $this->path, $value);
 
         return $content;
+    }
+
+    /**
+     * The text size of the field (decision 0399), null for none.
+     *
+     * @param array<string, mixed> $content
+     */
+    public function size(array $content): ?string
+    {
+        $size = ContentBlocks::at($content, [...$this->where, 'sizes', $this->sizeKey]);
+
+        return \is_string($size) ? $size : null;
+    }
+
+    /**
+     * The content with the text size of the field; null removes it, and
+     * the map of sizes goes when it is empty.
+     *
+     * @param array<string, mixed> $content
+     *
+     * @return array<string, mixed>
+     */
+    public function withSize(array $content, ?string $size): array
+    {
+        $sizes = ContentBlocks::at($content, [...$this->where, 'sizes']);
+        $sizes = \is_array($sizes) ? $sizes : [];
+
+        if (null === $size) {
+            unset($sizes[$this->sizeKey]);
+        } else {
+            $sizes[$this->sizeKey] = $size;
+        }
+
+        ksort($sizes);
+
+        $changed = [];
+
+        foreach (self::put($content, [...$this->where, 'sizes'], [] === $sizes ? null : $sizes) as $key => $value) {
+            $changed[(string) $key] = $value;
+        }
+
+        return $changed;
     }
 
     /**

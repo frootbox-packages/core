@@ -11,6 +11,7 @@ namespace Frootbox\Core\Component;
 use Frootbox\Core\Action\Schema\InputValidator;
 use Frootbox\Core\Field\FieldTypes;
 use Frootbox\Core\Support\Message;
+use Frootbox\RichText\Nodes\Paragraph;
 
 /**
  * Checks the content of a layout with its blocks against their
@@ -35,7 +36,10 @@ final readonly class ContentValidator
 
     private const string ID_CHARACTERS = 'abcdefghijklmnopqrstuvwxyz0123456789';
 
-    private const array BODY_KEYS = ['options', 'fields', 'areas'];
+    private const array BODY_KEYS = ['options', 'fields', 'areas', 'sizes'];
+
+    /** The path of a field for its text size, entries by id (decision 0399). */
+    private const string SIZE_PATH = '^[a-zA-Z][a-zA-Z0-9]*(/[a-z0-9]{8}/[a-zA-Z][a-zA-Z0-9]*)*$';
 
     private const array BLOCK_KEYS = ['id', 'block', 'variant', ...self::BODY_KEYS];
 
@@ -104,11 +108,50 @@ final readonly class ContentValidator
         $fields = $this->fields($component, $data['fields'] ?? [], $pointer . '/fields', $complete, $errors, self::map($stored['fields'] ?? null));
         $areas = $this->areas($component, $data['areas'] ?? [], $pointer . '/areas', $complete, $errors, $ids, self::map($stored['areas'] ?? null), $before);
 
-        foreach (['options' => $options, 'fields' => $fields, 'areas' => $areas] as $key => $value) {
+        $sizes = $this->sizes($data['sizes'] ?? [], $pointer . '/sizes', $errors);
+
+        foreach (['options' => $options, 'fields' => $fields, 'areas' => $areas, 'sizes' => $sizes] as $key => $value) {
             if ([] !== $value) {
                 $checked[$key] = $value;
             }
         }
+
+        return $checked;
+    }
+
+    /**
+     * The text sizes of fields by their path, entries by id (decision
+     * 0399), e.g. {"intro": "large", "items/k3f9x2ab/text": "small"}.
+     * Only the form is checked: a size the field no longer offers stays
+     * and shows no class.
+     *
+     * @param array<string, string|Message> $errors
+     *
+     * @return array<string, string>
+     */
+    private function sizes(mixed $sizes, string $pointer, array &$errors): array
+    {
+        if (!self::isMap($sizes)) {
+            $errors[$pointer] = 'must be an object with the size of each field by its path.';
+
+            return [];
+        }
+
+        $checked = [];
+
+        foreach ($sizes as $path => $size) {
+            $path = (string) $path;
+
+            if (1 !== preg_match('#' . self::SIZE_PATH . '#D', $path) || !\is_string($size) || 1 !== preg_match(Paragraph::SIZE, $size)) {
+                $errors[$pointer . '/' . str_replace(['~', '/'], ['~0', '~1'], $path)] = 'must be the name of a text size, e.g. "large", at the path of a field, e.g. "intro" or "items/k3f9x2ab/text".';
+
+                continue;
+            }
+
+            $checked[$path] = $size;
+        }
+
+        ksort($checked);
 
         return $checked;
     }

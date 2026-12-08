@@ -15,10 +15,11 @@ use InvalidArgumentException;
  *
  *     {"id": "k3x9q2mf", "block": "frootbox/base/Teaser", "variant": "ImageLeft",
  *      "options": {"imageHeight": 550}, "fields": {"title": "Hello"},
- *      "areas": {"main": [ …more blocks… ]}}
+ *      "areas": {"main": [ …more blocks… ]}, "sizes": {"intro": "large"}}
  *
  * Layouts use the key "layout" instead of "block". The id identifies a
- * block within its document (decision 0100); layouts have none.
+ * block within its document (decision 0100); layouts have none. Sizes
+ * are the text sizes of fields by path, entries by id (decision 0399).
  */
 final readonly class Instance
 {
@@ -26,6 +27,7 @@ final readonly class Instance
      * @param array<string, mixed>       $options
      * @param array<string, mixed>       $fields
      * @param array<string, list<self>>  $areas
+     * @param array<string, string>      $sizes
      */
     public function __construct(
         public string $name,
@@ -34,6 +36,7 @@ final readonly class Instance
         public array $fields = [],
         public array $areas = [],
         public ?string $id = null,
+        public array $sizes = [],
     ) {}
 
     /**
@@ -69,7 +72,9 @@ final readonly class Instance
             $areas[$area] = array_map(static fn(mixed $block): self => \is_array($block) ? self::fromArray($block) : throw new InvalidArgumentException(\sprintf('The area "%s" must be a list of blocks.', $area)), $blocks);
         }
 
-        return new self($name, $variant, self::map($data['options'] ?? [], 'options'), self::map($data['fields'] ?? [], 'fields'), $areas, $id);
+        $sizes = array_filter(self::map($data['sizes'] ?? [], 'sizes'), \is_string(...));
+
+        return new self($name, $variant, self::map($data['options'] ?? [], 'options'), self::map($data['fields'] ?? [], 'fields'), $areas, $id, $sizes);
     }
 
     /**

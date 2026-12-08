@@ -1,0 +1,12 @@
+{# frootbox
+title: Sized
+fields:
+  lead: { type: text, optional: true, sizes: true }
+  note: { type: text, optional: true, sizes: [small] }
+  plain: { type: text, optional: true }
+  items:
+    type: list
+    fields:
+      text: { type: text, optional: true, sizes: true }
+#}
+<section class="sized"><p class="sized__lead">{{ field('lead') }}</p><div>Note: {{ field('note') }}</div><p>{{ field('plain') }}</p><ul>{% for item in field('items') %}<li class="item">{{ item.field('text') }}</li>{% endfor %}</ul></section>
