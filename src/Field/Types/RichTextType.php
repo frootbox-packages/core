@@ -16,6 +16,7 @@ use Frootbox\Core\Field\OutputsHeadings;
 use Frootbox\Core\Field\Searchable;
 use Frootbox\Core\Theme\TextSize;
 use Frootbox\Core\Theme\ThemeChain;
+use Frootbox\Core\View\JumpMarks;
 use Frootbox\RichText\Nodes\Heading;
 use Frootbox\RichText\Nodes\Paragraph;
 use Frootbox\RichText\RichText;
@@ -38,7 +39,10 @@ final readonly class RichTextType implements HasTextSizes, OutputsHeadings, Sear
 {
     public const int RANKS = 3;
 
-    public function __construct(private RichText $richText, private ThemeChain $themes) {}
+    /**
+     * @param JumpMarks $anchors gives headings an id for links to them (decision 0400)
+     */
+    public function __construct(private RichText $richText, private ThemeChain $themes, private JumpMarks $anchors) {}
 
     public function settings(): array
     {
@@ -103,7 +107,7 @@ final readonly class RichTextType implements HasTextSizes, OutputsHeadings, Sear
                 1 => [1],
                 2 => [1, 2],
                 default => [1, 2, 3],
-            }, $level));
+            }, $level, $this->anchors->anchor(...)));
     }
 
     public function searchText(mixed $value, Field $field): string

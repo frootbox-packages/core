@@ -11,6 +11,7 @@ namespace Frootbox\Core\Tests\Field;
 use Frootbox\Core\Action\DefinitionException;
 use Frootbox\Core\Action\Schema\InputValidator;
 use Frootbox\Core\Component\Components;
+use Frootbox\Core\Component\Instance;
 use Frootbox\Core\Extension\Registry;
 use Frootbox\Core\Field\AsFieldType;
 use Frootbox\Core\Field\Blank;
@@ -28,6 +29,8 @@ use Frootbox\Core\Tests\Support\TemporaryProject;
 use Frootbox\Core\Theme\TextSize;
 use Frootbox\Core\Theme\Theme;
 use Frootbox\Core\Theme\ThemeChain;
+use Frootbox\Core\View\JumpMarks;
+use Frootbox\Core\View\TextAnchors;
 use Frootbox\RichText\RichText;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -152,7 +155,7 @@ final class FieldTypesTest extends TestCase
             'small' => new TextSize('small', 'Small', 'size-s'),
             'large' => new TextSize('large', 'Large', 'size-l'),
         ])]);
-        $type = new RichTextType(RichText::standard(), $themes);
+        $type = new RichTextType(RichText::standard(), $themes, new JumpMarks());
         $value = ['type' => 'doc', 'content' => [
             ['type' => 'paragraph', 'attrs' => ['size' => 'large'], 'content' => [['type' => 'text', 'text' => 'Big']]],
             ['type' => 'paragraph', 'attrs' => ['size' => 'small'], 'content' => [['type' => 'text', 'text' => 'Small']]],
@@ -169,6 +172,26 @@ final class FieldTypesTest extends TestCase
         self::assertSame('<p>Big</p><p>Small</p>', $html(['sizes' => false]));
         self::assertSame(['large'], array_keys($type->textSizes(new Field('text', 'richtext', 'Text', settings: ['sizes' => ['large', 'gone']]))));
         self::assertSame([], $type->validate($value, new Field('text', 'richtext', 'Text', settings: ['sizes' => false])), 'A size the field does not offer is no error.');
+    }
+
+    public function testGivesHeadingsAnAnchorOnThePage(): void
+    {
+        // Decision 0400.
+        $marks = new JumpMarks();
+        $marks->collect(Instance::fromArray(['block' => 'acme/site/Section', 'options' => ['jumpMark' => 'Ablauf']]), 'de');
+        $type = new RichTextType(RichText::standard(), new ThemeChain([]), $marks);
+        $value = ['type' => 'doc', 'content' => [
+            ['type' => 'heading', 'attrs' => ['level' => 1], 'content' => [['type' => 'text', 'text' => 'Ablauf']]],
+            ['type' => 'heading', 'attrs' => ['level' => 2], 'content' => [['type' => 'text', 'text' => 'Über uns']]],
+        ]];
+
+        $html = (string) $type->output($value, new Field('text', 'richtext', 'Text'));
+
+        self::assertSame('<h2 id="ablauf-2" data-rank="1">Ablauf</h2><h3 id="ueber-uns" data-rank="2">Über uns</h3>', $html);
+        self::assertSame([
+            ['id' => 'ablauf-2', 'label' => 'Ablauf', 'level' => 2],
+            ['id' => 'ueber-uns', 'label' => 'Über uns', 'level' => 3],
+        ], TextAnchors::of($html));
     }
 
     public function testBreaksAHeadlineByHand(): void

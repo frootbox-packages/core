@@ -35,9 +35,15 @@ final class JumpMarks
     /** @var list<array{id: string, label: string}> */
     private array $standIn = [];
 
+    /** @var array<string, true> Ids given on the page so far, by jump marks and by anchors */
+    private array $taken = [];
+
+    private string $language = '';
+
     public function __construct()
     {
         $this->ids = new WeakMap();
+        $this->taken = array_fill_keys(self::RESERVED, true);
     }
 
     /**
@@ -48,8 +54,34 @@ final class JumpMarks
     {
         $this->marks = [];
         $this->ids = new WeakMap();
-        $taken = array_fill_keys(self::RESERVED, true);
-        $this->walk($root, $language, $taken);
+        $this->language = $language;
+        $this->taken = array_fill_keys(self::RESERVED, true);
+        $this->walk($root, $language, $this->taken);
+    }
+
+    /**
+     * An id for a heading in running text, made like a jump mark from its
+     * text and unique on the page beside the jump marks; null for a text
+     * without letters or digits (decision 0400). A table of contents finds
+     * them with anchors().
+     */
+    public function anchor(string $text): ?string
+    {
+        $base = Slug::fromTitle(trim($text), $this->language);
+
+        if ('' === $base) {
+            return null;
+        }
+
+        $id = $base;
+
+        for ($number = 2; isset($this->taken[$id]); ++$number) {
+            $id = $base . '-' . $number;
+        }
+
+        $this->taken[$id] = true;
+
+        return $id;
     }
 
     /**

@@ -72,4 +72,22 @@ final class JumpMarksTest extends TestCase
         $marks->collect(Instance::fromArray(['block' => 'acme/site/JumpBar']));
         self::assertSame([], $marks->all());
     }
+
+    public function testGivesHeadingsAnchorsBesideTheMarks(): void
+    {
+        // Decision 0400: anchors for headings in running text share the ids of the page.
+        $marks = new JumpMarks();
+        self::assertSame('content-2', $marks->anchor('Content'), 'Reserved even before a page.');
+
+        $marks->collect(Instance::fromArray(['block' => 'acme/site/Section', 'options' => ['jumpMark' => 'Preise']]), 'de');
+
+        self::assertSame('preise-2', $marks->anchor('Preise'));
+        self::assertSame('groesse-und-gewicht', $marks->anchor(' Größe und Gewicht '));
+        self::assertSame('groesse-und-gewicht-2', $marks->anchor('Größe und Gewicht'));
+        self::assertNull($marks->anchor('!!!'), 'No anchor without letters or digits.');
+        self::assertSame([['id' => 'preise', 'label' => 'Preise']], $marks->all(), 'Anchors are no jump marks.');
+
+        $marks->collect(Instance::fromArray(['block' => 'acme/site/Text']), 'de');
+        self::assertSame('preise', $marks->anchor('Preise'), 'Each page starts afresh.');
+    }
 }

@@ -69,6 +69,7 @@ use Twig\TwigFunction;
  *     {{ t('Skip to content') }}       a text of the theme in the language of the page
  *     <section{{ {id: jump_mark()}|attributes }}> the id of the block's jump mark, null without one
  *     {% for mark in jump_marks() %}  the jump marks of the page, each with id and label
+ *     {% for heading in anchors(article.text) %} the headings of running text with id, label and level, for a table of contents (decision 0400)
  *     {% if editing() %}              shown for editing, e.g. a hint where visitors see nothing
  *     {{ external('acme/video/youtube', html, {link: url, title: 'Video: …', ratio: '16/9'}) }}
  *                                     content of another provider, loaded only after consent (decision 0224)
@@ -159,6 +160,7 @@ final class ViewExtension extends AbstractExtension
             new TwigFunction('t', $this->text(...)),
             new TwigFunction('jump_mark', fn(array $context): ?string => $this->service(JumpMarks::class)->id(self::frame($context, 'jump_mark')->instance), ['needs_context' => true]),
             new TwigFunction('jump_marks', fn(): array => $this->service(JumpMarks::class)->all()),
+            new TwigFunction('anchors', TextAnchors::of(...)),
             new TwigFunction('editing', fn(): bool => $this->service(EditMode::class)->marking()),
             new TwigFunction('external', $this->external(...), ['needs_context' => true, 'is_safe' => ['html']]),
             new TwigFunction('privacy_settings', $this->privacySettings(...), ['needs_context' => true, 'is_safe' => ['html']]),

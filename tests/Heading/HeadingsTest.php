@@ -73,7 +73,7 @@ final class HeadingsTest extends TestCase
             'h2 Contact',
         ], self::outline($html));
         self::assertStringContainsString('<h1 class="page__title" data-x="a&quot;b">About us</h1>', $html);
-        self::assertStringContainsString('<h3 data-rank="1">Taste</h3><h4 data-rank="2">Notes</h4>', $html, 'Rich text keeps its rank for the styles.');
+        self::assertStringContainsString('<h3 id="taste" data-rank="1">Taste</h3><h4 id="notes" data-rank="2">Notes</h4>', $html, 'Rich text keeps its rank for the styles.');
     }
 
     public function testTheFirstHeadingOfAOnePagerIsTheH1(): void
@@ -184,7 +184,7 @@ final class HeadingsTest extends TestCase
         self::assertMatchesRegularExpression('~<h1 class="hero__title" data-fb-field="title" [^>]*data-fb-placeholder="Big words"[^>]*></h1>~', $html, 'The placeholder at the level it would get.');
         self::assertMatchesRegularExpression('~<h1 class="hero__title" data-fb-field="title" [^>]*>Counts</h1>~', $html, 'The empty one does not count.');
         self::assertStringContainsString('data-fb-headings="3" data-fb-heading-flow="{&quot;wanted&quot;:[2,2,3],&quot;open&quot;:[[1,1]],&quot;floor&quot;:1,&quot;main&quot;:true}"', $html, 'The editor gives rich text headings the levels of the page.');
-        self::assertStringContainsString('<h2 data-rank="1">Below</h2>', $html);
+        self::assertStringContainsString('<h2 id="below" data-rank="1">Below</h2>', $html);
     }
 
     public function testHeadingChecksItsUse(): void
