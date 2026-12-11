@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Frootbox\Core\Page;
 
 use DateTimeImmutable;
+use Frootbox\Core\Action\AccessDeniedException;
 use Frootbox\Core\Action\InvalidInputException;
 use Frootbox\Core\Component\Components;
 use Frootbox\Core\Component\ContentValidator;
@@ -52,15 +53,21 @@ final readonly class PageEditor
         private MediaEditor $media,
         private UsageIndex $usages,
         private PageProtections $protections,
+        private RestrictedFields $restricted,
     ) {}
 
     /**
      * Checks the page against the current pages and saves it as its draft.
      *
      * @throws InvalidInputException
+     * @throws AccessDeniedException
      */
     public function saveDraft(string $action, string $id, PageData $data): PageDetails
     {
+        // Fields such as raw HTML need a permission of their own to change (decision 0403).
+        $before = $this->reader->draft($id) ?? $this->reader->published($id);
+        $this->restricted->check($id, $data->layout, null === $before ? [] : $before->translations, $data->translations);
+
         [$checked, $errors] = $this->check($id, $data, $this->reader->nodes(), false);
 
         if ([] !== $errors) {

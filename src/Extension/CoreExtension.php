@@ -131,6 +131,7 @@ use Frootbox\Core\Field\Types\ChoiceType;
 use Frootbox\Core\Field\Types\DateType;
 use Frootbox\Core\Field\Types\FileType;
 use Frootbox\Core\Field\Types\HeadlineType;
+use Frootbox\Core\Field\Types\HtmlType;
 use Frootbox\Core\Field\Types\IconType;
 use Frootbox\Core\Field\Types\ImageType;
 use Frootbox\Core\Field\Types\LinkType;
@@ -359,7 +360,7 @@ final class CoreExtension implements Extension
         $registry->command(StoragePushCommand::class);
         $registry->command(StoragePullCommand::class);
 
-        foreach ([HeadlineType::class, TextType::class, RichTextType::class, LinkType::class, ListType::class, ImageType::class, VideoType::class, IconType::class, FileType::class, TableType::class, BooleanType::class, NumberType::class, DateType::class, ChoiceType::class] as $fieldType) {
+        foreach ([HeadlineType::class, TextType::class, RichTextType::class, LinkType::class, ListType::class, ImageType::class, VideoType::class, IconType::class, FileType::class, TableType::class, HtmlType::class, BooleanType::class, NumberType::class, DateType::class, ChoiceType::class] as $fieldType) {
             $registry->fieldType($fieldType);
         }
 

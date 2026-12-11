@@ -1,0 +1,11 @@
+{# frootbox
+title: Embed
+fields:
+  code: { type: html, label: HTML, optional: true }
+  note: { type: text, optional: true }
+  items:
+    type: list
+    fields:
+      snippet: { type: html, label: Snippet, optional: true }
+#}
+<section class="embed">{{ field('code') }}<p>{{ field('note') }}</p>{% for item in field('items') %}<div class="item">{{ item.field('snippet') }}</div>{% endfor %}</section>

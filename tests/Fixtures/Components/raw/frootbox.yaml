@@ -1,0 +1,4 @@
+title: Raw theme
+# Raw HTML with a permission of its own (decision 0403).
+theme:
+  parent: acme/base
