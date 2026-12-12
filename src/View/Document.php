@@ -11,10 +11,12 @@ namespace Frootbox\Core\View;
 use Frootbox\Core\Asset\AssetList;
 use Frootbox\Core\Asset\AssetTags;
 use Frootbox\Core\Asset\PublicAssets;
+use Frootbox\Core\Component\Components;
 use Frootbox\Core\Consent\ConsentMarkup;
 use Frootbox\Core\Design\DesignTokens;
 use Frootbox\Core\Design\WebFonts;
 use Frootbox\Core\Language\Languages;
+use Frootbox\Core\Theme\Scale;
 use Frootbox\Core\Theme\SiteIcon;
 use Frootbox\Core\Theme\ThemeChain;
 use Frootbox\Core\Url\Target;
@@ -40,6 +42,7 @@ final readonly class Document
         private WebFonts $fonts,
         private ConsentMarkup $consent,
         private SiteIcon $icon,
+        private Components $components,
     ) {}
 
     public function render(Head $head, string $body, AssetList $assets, ServerRequestInterface $request, ?Target $target = null): string
@@ -117,7 +120,8 @@ final readonly class Document
         }
 
         // Sizes editors chose beat the rules of blocks; the CSS of a theme, loaded later, may still change them (decision 0397).
-        $sizes = $this->themes->textSizeCss();
+        // The steps of the scales options offer, e.g. ".thumb-l{--thumb:var(--thumb-l)}" (decision 0417).
+        $sizes = $this->themes->textSizeCss() . Scale::css($this->components->scales());
 
         if ('' !== $sizes) {
             $lines[] = '<style>@layer theme {' . $sizes . '}</style>';

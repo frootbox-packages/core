@@ -15,6 +15,7 @@ use Frootbox\Core\Revision\Revision;
 use Frootbox\Core\Revision\Revisions;
 use Frootbox\Core\Theme\ThemeChain;
 use Frootbox\Core\Theme\TokenType;
+use Psr\Container\ContainerInterface;
 
 /**
  * The values editors chose for the tokens of the active theme (decision
@@ -27,7 +28,8 @@ final readonly class DesignTokens
 
     public function __construct(
         private ThemeChain $themes,
-        private Revisions $revisions,
+        /** For the revisions, loaded only once a database is configured, so a page renders without one (tests, blocks:check) */
+        private ContainerInterface $container,
         private EditMode $editMode,
         private Config $config,
         private Languages $languages,
@@ -46,6 +48,17 @@ final readonly class DesignTokens
         }
 
         return $this->themes->css($this->overrides($this->editMode->active()), $this->scripts());
+    }
+
+    /**
+     * The values of the tokens for the page being delivered, by name, e.g.
+     * to put into "sizes" of an image (decision 0417).
+     *
+     * @return array<string, string>
+     */
+    public function resolved(): array
+    {
+        return $this->themes->resolved($this->overrides($this->editMode->active()));
     }
 
     /**
@@ -108,7 +121,19 @@ final readonly class DesignTokens
             return [];
         }
 
-        $revision = ($draft ? $this->revisions->draft(self::TYPE, $theme->name) : null) ?? $this->revisions->published(self::TYPE, $theme->name);
+        $database = $this->config->get('database.url');
+
+        if (!\is_string($database) || '' === $database) {
+            return [];
+        }
+
+        $revisions = $this->container->get(Revisions::class);
+
+        if (!$revisions instanceof Revisions) {
+            return [];
+        }
+
+        $revision = ($draft ? $revisions->draft(self::TYPE, $theme->name) : null) ?? $revisions->published(self::TYPE, $theme->name);
 
         return self::values($revision);
     }

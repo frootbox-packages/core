@@ -13,6 +13,7 @@ use Frootbox\Core\Field\Field;
 use Frootbox\Core\Field\FieldTypes;
 use Frootbox\Core\Field\HasSubfields;
 use Frootbox\Core\Field\ObjectOnly;
+use Frootbox\Core\Theme\Scale;
 
 /**
  * Checks block.yaml and view headers against the meta schema and turns
@@ -73,6 +74,7 @@ final readonly class DefinitionReader
         'source' => ['type' => 'string', 'pattern' => '^(?:[a-z0-9][a-z0-9_.-]*/[a-z0-9][a-z0-9_.-]*/)?[a-z][a-z0-9-]*(?:\\.[a-z][a-z0-9-]*)+$'],
         'min' => ['type' => 'number'],
         'max' => ['type' => 'number'],
+        'scale' => ['type' => 'string'],
     ];
 
     private const array FIELD = [
@@ -249,6 +251,19 @@ final readonly class DefinitionReader
             $choices = $definition['choices'] ?? [];
             $source = self::string($definition['source'] ?? null);
             $multiple = true === ($definition['multiple'] ?? false);
+            $scale = self::string($definition['scale'] ?? null);
+
+            // The steps of a scale of tokens are the choices (decision 0417).
+            if (null !== $scale) {
+                if ('choice' !== $type || $multiple || null !== $source || [] !== $choices || 1 !== preg_match(Scale::PATTERN, $scale)) {
+                    $errors->add($where, $path . '.scale', 'names a scale of tokens such as "thumb" for an option of type choice without choices, source or multiple');
+
+                    continue;
+                }
+
+                $choices = Scale::STEPS;
+                $definition['default'] ??= Scale::DEFAULT;
+            }
 
             if ($multiple && 'choice' !== $type) {
                 $errors->add($where, $path . '.multiple', 'is only for options of type choice');
@@ -279,6 +294,7 @@ final readonly class DefinitionReader
                 self::number($definition['max'] ?? null),
                 $source,
                 $multiple,
+                $scale,
             );
 
             if (!$option->accepts($option->default)) {

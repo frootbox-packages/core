@@ -67,6 +67,29 @@ final readonly class Components
     }
 
     /**
+     * The scales of tokens the options of the views offer, e.g. "thumb"
+     * (decision 0417).
+     *
+     * @return list<string>
+     */
+    public function scales(): array
+    {
+        $scales = [];
+
+        foreach ([...$this->blocks, ...$this->layouts] as $component) {
+            foreach ($component->variants as $variant) {
+                foreach ($variant->options as $option) {
+                    if (null !== $option->scale) {
+                        $scales[$option->scale] = true;
+                    }
+                }
+            }
+        }
+
+        return array_keys($scales);
+    }
+
+    /**
      * @return array<string, Component>
      */
     public function all(ComponentKind $kind): array

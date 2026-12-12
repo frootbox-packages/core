@@ -58,6 +58,7 @@ final class ThemeChainTest extends TestCase
 
         self::assertSame(['color-primary' => '#c00', 'color-text' => '#222', 'font-heading' => 'sans', 'radius' => '4px', 'space' => 'normal'], $chain->tokens());
         self::assertSame(':root{--color-primary:#cc0000;--color-text:#222;--font-heading:' . Font::system()['sans']->family . ';--radius:4px;--space:2rem;}', $chain->css());
+        self::assertSame(['color-primary' => '#cc0000', 'color-text' => '#222', 'font-heading' => Font::system()['sans']->family, 'radius' => '4px', 'space' => '2rem'], $chain->resolved());
     }
 
     public function testDescribesTheTokensEditorsMayChange(): void

@@ -67,7 +67,7 @@ final class LabelsTest extends TestCase
                 'A short teaser.',
                 ['title' => new Field('title', 'headline', 'Heading', placeholder: 'Say it short'), 'items' => new Field('items', 'list', 'Entries', fields: ['text' => new Field('text', 'text', 'Heading')])],
                 ['main' => new Area('main', 'Main')],
-                ['Default' => new Variant('Default', 'Wide', '', ['width' => new Option('width', 'choice', 'Width', 'wide', choices: ['wide' => 'Wide', 'narrow' => 'Narrow'])], '/tmp/Default.twig', 'acme/website')],
+                ['Default' => new Variant('Default', 'Wide', '', ['width' => new Option('width', 'choice', 'Width', 'wide', choices: ['wide' => 'Wide', 'narrow' => 'Narrow'], scale: 'thumb')], '/tmp/Default.twig', 'acme/website', sizes: ['image' => '100vw'])],
                 keywords: ['Short'],
                 tailored: true,
             ));
@@ -83,6 +83,8 @@ final class LabelsTest extends TestCase
         self::assertTrue($component->tailored, 'The translation keeps the mark of the website.');
         self::assertSame('Breite', $component->variants['Default']->options['width']->label);
         self::assertSame(['wide' => 'Breit', 'narrow' => 'Schmal'], $component->variants['Default']->options['width']->choices);
+        self::assertSame('thumb', $component->variants['Default']->options['width']->scale);
+        self::assertSame(['image' => '100vw'], $component->variants['Default']->sizes, 'The sizes of the view stay with the translation.');
         self::assertSame(['Kurz'], $component->keywords);
     }
 

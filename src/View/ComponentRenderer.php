@@ -16,6 +16,7 @@ use Frootbox\Core\Component\ComponentKind;
 use Frootbox\Core\Component\Components;
 use Frootbox\Core\Component\Instance;
 use Frootbox\Core\Config\Environment;
+use Frootbox\Core\Design\DesignTokens;
 use Frootbox\Core\Field\FieldTypes;
 use Frootbox\Core\Heading\Headings;
 use Frootbox\Core\Heading\Outline;
@@ -300,7 +301,7 @@ final readonly class ComponentRenderer
             ...$this->controllerData($component, $instance, $options),
             'id' => $instance->id,
             'options' => $options,
-            Frame::VARIABLE => new Frame($component, $instance, new Scope($component->variant($instance->variant)->fields($component->fields), $instance->fields, $this->types, $markup, headings: $headings, sizes: $instance->sizes), $depth, $assets, $headings),
+            Frame::VARIABLE => new Frame($component, $instance, new Scope($component->variant($instance->variant)->fields($component->fields, $instance->options, $this->service(DesignTokens::class)->resolved()), $instance->fields, $this->types, $markup, headings: $headings, sizes: $instance->sizes), $depth, $assets, $headings),
         ]);
 
         // Text sizes of plain text fields move onto their elements (decision 0399).

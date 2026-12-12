@@ -23,6 +23,7 @@ use Frootbox\Core\Component\DefinitionErrors;
 use Frootbox\Core\Component\DefinitionReader;
 use Frootbox\Core\Component\Header;
 use Frootbox\Core\Component\Option;
+use Frootbox\Core\Component\OptionSummary;
 use Frootbox\Core\Component\Variant;
 use Frootbox\Core\Config\Environment;
 use Frootbox\Core\Extension\ExtensionPackage;
@@ -307,6 +308,66 @@ final class ComponentLoaderTest extends TestCase
         self::assertSame('(min-width: 48rem) 30rem, 100vw', $wide['pictures']->fields['picture']->setting('sizes'));
         self::assertSame('50vw', $gallery->fields['cover']->setting('sizes'), 'The block itself keeps its sizes.');
         self::assertSame('50vw', $gallery->variant('Default')->fields($gallery->fields)['cover']->setting('sizes'));
+    }
+
+    public function testAnOptionOffersTheStepsOfAScale(): void
+    {
+        $root = $this->project->root . '/scaled';
+        $this->write($root, [
+            'frootbox.yaml' => 'title: Scaled',
+            'blocks/Logos/views/Default.twig' => <<<'TWIG'
+                {# frootbox
+                title: Logos
+                options:
+                  size: { type: choice, scale: thumb, default: s }
+                  spacing: { type: choice, scale: gap }
+                fields:
+                  items:
+                    type: list
+                    fields:
+                      image: { type: image, sizes: "(min-width: 60rem) var(--thumb), var(--width, 100vw)" }
+                  cover: { type: image, sizes: "var(--thumb-xl)" }
+                #}
+                TWIG,
+        ]);
+        $components = $this->container(null, new Extensions([ExtensionPackage::fromManifest('acme/scaled', $root)]))->get(Components::class);
+        self::assertInstanceOf(Components::class, $components);
+        $block = $this->block($components, 'acme/scaled/Logos');
+        $variant = $block->variants['Default'];
+
+        self::assertSame(['s' => 'Small', 'm' => 'Medium', 'l' => 'Large', 'xl' => 'Extra large'], $variant->options['size']->choices);
+        self::assertSame(['thumb', 's'], [$variant->options['size']->scale, $variant->options['size']->default]);
+        self::assertSame('m', $variant->options['spacing']->default, 'Without a default the middle step.');
+        self::assertSame(['thumb', 'gap'], $components->scales());
+
+        $fields = $variant->fields($block->fields, ['size' => 'l']);
+        self::assertSame('(min-width: 60rem) var(--thumb-l), var(--width, 100vw)', $fields['items']->fields['image']->setting('sizes'), 'The scale becomes the chosen step.');
+        self::assertSame('(min-width: 60rem) var(--thumb-s), var(--width, 100vw)', $variant->fields($block->fields)['items']->fields['image']->setting('sizes'), 'Without a choice the default step.');
+        self::assertSame('var(--thumb-xl)', $fields['cover']->setting('sizes'), 'A step named outright stays.');
+
+        $fields = $variant->fields($block->fields, ['size' => 'l'], ['thumb-l' => '18rem', 'thumb-xl' => '24rem', 'width' => '72rem']);
+        self::assertSame('(min-width: 60rem) 18rem, 72rem', $fields['items']->fields['image']->setting('sizes'), 'With the tokens the browser gets plain lengths.');
+        self::assertSame('24rem', $fields['cover']->setting('sizes'));
+        self::assertSame(['s' => 'Small', 'm' => 'Medium', 'l' => 'Large', 'xl' => 'Extra large'], array_map(static fn(array $choice): string => $choice['label'], array_combine(array_column(OptionSummary::of($variant->options['size'])->choices, 'value'), OptionSummary::of($variant->options['size'])->choices)));
+        self::assertSame('thumb', OptionSummary::of($variant->options['size'])->scale);
+
+        $broken = $this->project->root . '/scaled-broken';
+        $this->write($broken, [
+            'frootbox.yaml' => 'title: Broken',
+            'blocks/Logos/views/Default.twig' => <<<'TWIG'
+                {# frootbox
+                title: Logos
+                options:
+                  size: { type: choice, scale: thumb, choices: { s: Small } }
+                  wide: { type: boolean, scale: thumb }
+                  many: { type: choice, scale: thumb, multiple: true }
+                  odd: { type: choice, scale: 'Thumb Nail' }
+                #}
+                TWIG,
+        ]);
+
+        $message = 'names a scale of tokens such as "thumb" for an option of type choice without choices, source or multiple';
+        self::assertSame(array_map(static fn(string $option): string => 'acme/broken: blocks/Logos/views/Default.twig → options.' . $option . '.scale: ' . $message, ['many', 'odd', 'size', 'wide']), $this->errors(new Extensions([ExtensionPackage::fromManifest('acme/broken', $broken)])));
     }
 
     public function testSizesNameImageFields(): void

@@ -296,26 +296,17 @@ final readonly class ThemeChain
      */
     public function css(array $overrides = [], array $languages = []): string
     {
-        $tokens = $this->tokens();
+        $resolved = $this->resolved($overrides);
 
-        if ([] === $tokens) {
+        if ([] === $resolved) {
             return '';
         }
 
         $definitions = $this->definitions();
         $fonts = $this->fonts();
         $lines = '';
-        $resolved = [];
 
-        foreach ($tokens as $name => $value) {
-            $definition = $definitions[$name] ?? null;
-
-            if (null !== $definition) {
-                $override = $overrides[$name] ?? null;
-                $value = $definition->css(null !== $override && null === $definition->problem($override, $fonts) ? $override : $value, $fonts);
-            }
-
-            $resolved[$name] = $value;
+        foreach ($resolved as $name => $value) {
             $lines .= '--' . $name . ':' . $value . ';';
         }
 
@@ -350,6 +341,41 @@ final readonly class ThemeChain
         }
 
         return $css;
+    }
+
+    /**
+     * The values of all tokens as CSS, by name: a described token with
+     * the value editors chose if it fits, a choice as its CSS value, a
+     * font as its family (decision 0127).
+     *
+     * @param array<string, string> $overrides
+     *
+     * @return array<string, string>
+     */
+    public function resolved(array $overrides = []): array
+    {
+        $tokens = $this->tokens();
+
+        if ([] === $tokens) {
+            return [];
+        }
+
+        $definitions = $this->definitions();
+        $fonts = $this->fonts();
+        $resolved = [];
+
+        foreach ($tokens as $name => $value) {
+            $definition = $definitions[$name] ?? null;
+
+            if (null !== $definition) {
+                $override = $overrides[$name] ?? null;
+                $value = $definition->css(null !== $override && null === $definition->problem($override, $fonts) ? $override : $value, $fonts);
+            }
+
+            $resolved[$name] = $value;
+        }
+
+        return $resolved;
     }
 
     /**

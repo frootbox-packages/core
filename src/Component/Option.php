@@ -25,6 +25,10 @@ namespace Frootbox\Core\Component;
  * With `multiple: true` editors tick any number of choices and the value
  * is a list, by default empty (decision 0355). A choice with the value ""
  * (such as "All") stands for the empty list.
+ *
+ * A choice with `scale: thumb` offers the steps of that scale of tokens
+ * of the theme, small to extra large, instead of choices of its own
+ * (decision 0417, Theme\Scale).
  */
 final readonly class Option
 {
@@ -50,6 +54,8 @@ final readonly class Option
         public ?string $source = null,
         /** Any number of choices, the value is a list */
         public bool $multiple = false,
+        /** The scale of tokens whose steps are the choices, e.g. "thumb" */
+        public ?string $scale = null,
     ) {}
 
     /**
@@ -59,7 +65,7 @@ final readonly class Option
      */
     public function withChoices(array $choices): self
     {
-        return new self($this->name, $this->type, $this->label, $this->default, $this->description, $choices, $this->min, $this->max, $this->source, $this->multiple);
+        return new self($this->name, $this->type, $this->label, $this->default, $this->description, $choices, $this->min, $this->max, $this->source, $this->multiple, $this->scale);
     }
 
     /**

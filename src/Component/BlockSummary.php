@@ -40,7 +40,10 @@ final readonly class BlockSummary
         public bool $tailored = false,
     ) {}
 
-    public static function of(Component $block, Previews $previews = new Previews(), bool $offered = true): self
+    /**
+     * @param array<string, string> $tokens Values of the tokens, to resolve var() in "sizes" of images (decision 0417)
+     */
+    public static function of(Component $block, Previews $previews = new Previews(), bool $offered = true, array $tokens = []): self
     {
         return new self(
             $block->name,
@@ -48,7 +51,7 @@ final readonly class BlockSummary
             $block->description,
             $block->widget,
             VariantSummary::all($block, $previews),
-            FieldSummary::all($block->fields),
+            FieldSummary::all($block->variant(Variant::DEFAULT)->fields($block->fields, [], $tokens)),
             AreaSummary::all($block->areas),
             $block->group,
             $block->keywords,

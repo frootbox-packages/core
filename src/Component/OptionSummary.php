@@ -30,6 +30,8 @@ final readonly class OptionSummary
         public int|float|null $max,
         /** Any number of choices, the value is a list */
         public bool $multiple = false,
+        /** The scale of tokens whose steps are the choices, e.g. "thumb" */
+        public ?string $scale = null,
     ) {}
 
     public static function of(Option $option): self
@@ -40,6 +42,6 @@ final readonly class OptionSummary
             $choices[] = ['value' => $value, 'label' => $label];
         }
 
-        return new self($option->name, $option->type, $option->label, $option->description, $option->default, $choices, $option->min, $option->max, $option->multiple);
+        return new self($option->name, $option->type, $option->label, $option->description, $option->default, $choices, $option->min, $option->max, $option->multiple, $option->scale);
     }
 }

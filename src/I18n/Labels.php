@@ -124,8 +124,9 @@ final class Labels
             $option->max,
             $option->source,
             $option->multiple,
+            $option->scale,
         ), $variant->options);
 
-        return new Variant($variant->name, $this->text($variant->title, $packages), $this->text($variant->description, $packages), $options, $variant->template, $variant->from, $variant->object);
+        return new Variant($variant->name, $this->text($variant->title, $packages), $this->text($variant->description, $packages), $options, $variant->template, $variant->from, $variant->object, $variant->sizes);
     }
 }
