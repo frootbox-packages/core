@@ -41,7 +41,7 @@ final readonly class ContentValidator
     /** The path of a field for its text size, entries by id (decision 0399). */
     private const string SIZE_PATH = '^[a-zA-Z][a-zA-Z0-9]*(/[a-z0-9]{8}/[a-zA-Z][a-zA-Z0-9]*)*$';
 
-    private const array BLOCK_KEYS = ['id', 'block', 'variant', ...self::BODY_KEYS];
+    private const array BLOCK_KEYS = ['id', 'block', 'variant', 'hidden', ...self::BODY_KEYS];
 
     public function __construct(
         private Components $components,
@@ -362,10 +362,18 @@ final readonly class ContentValidator
             $variant = null;
         }
 
+        // A hidden block stays in the content, off the website (decision 0414).
+        $hidden = $block['hidden'] ?? false;
+
+        if (!\is_bool($hidden)) {
+            $errors[$pointer . '/hidden'] = 'must be true or false.';
+            $hidden = false;
+        }
+
         $id = $this->id($block['id'] ?? null, $pointer . '/id', $errors, $ids);
         $body = $this->body($component, $variant, $block, $pointer, $complete, $errors, $ids, self::BLOCK_KEYS, $stored, $before);
 
-        return ['id' => $id, 'block' => $name, ...(null === $variant ? [] : ['variant' => $variant]), ...$body];
+        return ['id' => $id, 'block' => $name, ...(null === $variant ? [] : ['variant' => $variant]), ...($hidden ? ['hidden' => true] : []), ...$body];
     }
 
     /**
@@ -394,6 +402,11 @@ final readonly class ContentValidator
             $errors['/plugin'] = 'must be the view of a plugin, e.g. {"block": "acme/news/ArticleList"}.';
 
             return null;
+        }
+
+        if (\array_key_exists('hidden', $block)) {
+            $errors['/plugin/hidden'] = 'the view of a plugin cannot be hidden, it goes with the plugin of the page.';
+            unset($block['hidden']);
         }
 
         $variant = \is_string($block['variant'] ?? null) ? $block['variant'] : null;

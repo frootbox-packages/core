@@ -200,6 +200,7 @@ use Frootbox\Core\Page\DeletePage;
 use Frootbox\Core\Page\DiscardPage;
 use Frootbox\Core\Page\EnterPage;
 use Frootbox\Core\Page\FindPage;
+use Frootbox\Core\Page\HideBlock;
 use Frootbox\Core\Page\ListPageVersions;
 use Frootbox\Core\Page\LockPage;
 use Frootbox\Core\Page\MoveBlock;
@@ -399,7 +400,7 @@ final class CoreExtension implements Extension
         $registry->query(ShowEmailChange::class);
         $registry->query(ShowInvitation::class);
 
-        foreach ([CreatePage::class, UpdatePage::class, UpdatePageField::class, SizePageField::class, AddBlock::class, MoveBlock::class, CopyBlock::class, RemoveBlock::class, UpdateBlock::class, AddListEntry::class, MoveListEntry::class, RemoveListEntry::class, MovePage::class, PublishPages::class, DiscardPage::class, DeletePage::class, RestorePage::class, UnpublishPage::class, SchedulePage::class, LockPage::class, UnlockPage::class, ProtectPage::class, UnprotectPage::class, EnterPage::class] as $action) {
+        foreach ([CreatePage::class, UpdatePage::class, UpdatePageField::class, SizePageField::class, AddBlock::class, MoveBlock::class, CopyBlock::class, RemoveBlock::class, UpdateBlock::class, HideBlock::class, AddListEntry::class, MoveListEntry::class, RemoveListEntry::class, MovePage::class, PublishPages::class, DiscardPage::class, DeletePage::class, RestorePage::class, UnpublishPage::class, SchedulePage::class, LockPage::class, UnlockPage::class, ProtectPage::class, UnprotectPage::class, EnterPage::class] as $action) {
             $registry->action($action);
         }
 

@@ -21,6 +21,7 @@ use Twig\Markup;
  *     <fb-field data-fb-field="slides/0/title" data-fb-type="headline" data-fb-label="Title" data-fb-placeholder="Fresh every week" tabindex="0">…</fb-field>
  *     <fb-field data-fb-field="address" data-fb-type="text" data-fb-label="Address" data-fb-optional data-fb-site tabindex="0">…</fb-field>
  *     <section data-fb-block="01J…" data-fb-name="acme/website/Teaser" data-fb-title="Teaser" data-fb-area="main">…</section>
+ *     <section data-fb-block="01J…" … data-fb-hidden>…</section>
  *     <fb-area data-fb-area="main" data-fb-empty></fb-area>
  *
  * In a preview only light marks to comment on (decision 0156): blocks as
@@ -151,6 +152,8 @@ final readonly class EditMarkup
      * of the entries of every list go along in order, so the bar names
      * entries by id even before the page shows a change (decision 0344).
      *
+     * A hidden block carries data-fb-hidden (decision 0414).
+     *
      * @param bool $fixed The view of a plugin: no moving, copying or deleting (decision 0232)
      */
     public function block(string $html, Instance $block, Component $component, string $area, bool $fixed = false): string
@@ -165,12 +168,13 @@ final readonly class EditMarkup
 
         $entries = $this->anchors ? [] : self::entries($component->fields, $block->fields);
         $attributes = \sprintf(
-            '%s data-fb-name="%s" data-fb-title="%s" data-fb-area="%s"%s%s%s',
+            '%s data-fb-name="%s" data-fb-title="%s" data-fb-area="%s"%s%s%s%s',
             null === $block->id ? '' : ' data-fb-block="' . Html::escape($block->id) . '"',
             Html::escape($component->name),
             Html::escape($component->title),
             Html::escape($area),
             $fixed ? ' data-fb-fixed' : '',
+            $block->hidden ? ' data-fb-hidden' : '',
             [] === $empty || $this->anchors ? '' : ' data-fb-empty-lists="' . Html::escape(json_encode($empty, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE)) . '"',
             [] === $entries ? '' : ' data-fb-entries="' . Html::escape(json_encode($entries, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE)) . '"',
         );

@@ -139,7 +139,10 @@ final class JumpMarks
 
         foreach ($instance->areas as $blocks) {
             foreach ($blocks as $block) {
-                $this->walk($block, $language, $taken);
+                // A hidden block is not on the website (decision 0414).
+                if (!$block->hidden) {
+                    $this->walk($block, $language, $taken);
+                }
             }
         }
     }

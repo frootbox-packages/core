@@ -102,7 +102,7 @@ final readonly class ChangeLabels
             return [null, null];
         }
 
-        if (null === $change->block && 'fields' !== $segments[0] && 'areas' !== $segments[0] && 'options' !== $segments[0] && 'variant' !== $segments[0]) {
+        if (null === $change->block && 'fields' !== $segments[0] && 'areas' !== $segments[0] && 'options' !== $segments[0] && 'variant' !== $segments[0] && 'hidden' !== $segments[0]) {
             $name = self::PAGE[$segments[0]] ?? null;
 
             return [null === $name ? $segments[0] : $this->labels->text($name), null];
@@ -112,6 +112,7 @@ final readonly class ChangeLabels
             'fields' => $this->path(\array_slice($segments, 1), null === $component ? [] : $component->fields),
             'areas' => [$this->labels->text('Order of the blocks'), null],
             'variant' => [$this->labels->text('Variant'), null],
+            'hidden' => [$this->labels->text('Hidden'), null],
             'options' => [$this->option($segments[1] ?? '', $component), null],
             default => [implode(' › ', $segments), null],
         };

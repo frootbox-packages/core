@@ -24,10 +24,13 @@ use Frootbox\Core\Page\BlockChanged;
 use Frootbox\Core\Page\ContentBlocks;
 use Frootbox\Core\Page\CopyBlock;
 use Frootbox\Core\Page\CreatePage;
+use Frootbox\Core\Page\EditMode;
+use Frootbox\Core\Page\HideBlock;
 use Frootbox\Core\Page\ListEntries;
 use Frootbox\Core\Page\MoveBlock;
 use Frootbox\Core\Page\MoveListEntry;
 use Frootbox\Core\Page\PageReader;
+use Frootbox\Core\Page\PageText;
 use Frootbox\Core\Page\PublishPages;
 use Frootbox\Core\Page\RemoveBlock;
 use Frootbox\Core\Page\RemoveListEntry;
@@ -37,6 +40,7 @@ use Frootbox\Core\Tests\Support\FixtureSite;
 use Frootbox\Core\Tests\Support\NotesTestCase;
 use Frootbox\Core\User\AssignRole;
 use Frootbox\Core\User\CreateUser;
+use Frootbox\Core\View\ComponentRenderer;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 #[CoversClass(AddBlock::class)]
@@ -44,6 +48,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass(CopyBlock::class)]
 #[CoversClass(RemoveBlock::class)]
 #[CoversClass(UpdateBlock::class)]
+#[CoversClass(HideBlock::class)]
 #[CoversClass(AddListEntry::class)]
 #[CoversClass(MoveListEntry::class)]
 #[CoversClass(RemoveListEntry::class)]
@@ -152,6 +157,40 @@ final class BlockActionsTest extends NotesTestCase
         $areas = $copied['areas'] ?? [];
         self::assertIsArray($areas);
         self::assertSame([], $areas['left'] ?? [], 'The area is empty.');
+    }
+
+    public function testHidesABlockFromTheWebsiteAndShowsItAgain(): void
+    {
+        $hidden = $this->runner()->run(new HideBlock($this->page, 'de', $this->second));
+
+        self::assertSame($this->second, $hidden->block);
+        self::assertTrue($this->valueAt('areas/main/2/hidden'));
+        $block = $this->valueAt('areas/main/2');
+        self::assertIsArray($block);
+        self::assertSame(['id', 'block', 'hidden', 'fields'], array_keys($block), 'The flag sits right after the name.');
+        self::assertSame([$this->columns, $this->hero, $this->second], $this->ids('areas/main'), 'The block keeps its place.');
+
+        $content = $this->valueAt('');
+        self::assertIsArray($content);
+        $layout = ['layout' => 'acme/base/Page', ...$content];
+        $renderer = $this->get(ComponentRenderer::class);
+
+        self::assertStringNotContainsString('Zweiter', $renderer->layout($layout), 'Visitors do not get the block.');
+        self::assertStringNotContainsString('Zweiter', $this->get(PageText::class)->of('acme/base/Page', $content), 'Nor does the search.');
+
+        $this->get(EditMode::class)->set(true, marking: true);
+        $html = $renderer->layout($layout);
+        self::assertStringContainsString('Zweiter', $html, 'Editors still see it.');
+        self::assertMatchesRegularExpression('/data-fb-block="' . $this->second . '"[^>]* data-fb-hidden/', $html);
+        self::assertDoesNotMatchRegularExpression('/data-fb-block="' . $this->hero . '"[^>]* data-fb-hidden/', $html);
+
+        $this->runner()->run(new HideBlock($this->page, 'de', $this->second, hidden: false));
+        $block = $this->valueAt('areas/main/2');
+        self::assertIsArray($block);
+        self::assertArrayNotHasKey('hidden', $block);
+        $content = $this->valueAt('');
+        self::assertIsArray($content);
+        self::assertStringContainsString('Zweiter', $this->get(PageText::class)->of('acme/base/Page', $content));
     }
 
     public function testChoosesVariantAndOptions(): void
@@ -324,7 +363,7 @@ final class BlockActionsTest extends NotesTestCase
         self::assertNotNull($draft);
         $value = $draft->translations['de']->content;
 
-        foreach (explode('/', $path) as $key) {
+        foreach ('' === $path ? [] : explode('/', $path) as $key) {
             self::assertIsArray($value, $path);
             self::assertArrayHasKey($key, $value, $path);
             $value = $value[$key];

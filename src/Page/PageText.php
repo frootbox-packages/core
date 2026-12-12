@@ -54,6 +54,11 @@ final readonly class PageText
 
         foreach (\is_array($body['areas'] ?? null) ? $body['areas'] : [] as $blocks) {
             foreach (\is_array($blocks) ? $blocks : [] as $block) {
+                // A hidden block is not on the website (decision 0414).
+                if (\is_array($block) && true === ($block['hidden'] ?? false)) {
+                    continue;
+                }
+
                 $child = \is_array($block) && \is_string($block['block'] ?? null) ? $this->components->block($block['block']) : null;
 
                 if (null !== $child) {

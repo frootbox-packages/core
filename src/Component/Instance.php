@@ -20,6 +20,8 @@ use InvalidArgumentException;
  * Layouts use the key "layout" instead of "block". The id identifies a
  * block within its document (decision 0100); layouts have none. Sizes
  * are the text sizes of fields by path, entries by id (decision 0399).
+ * A hidden block stays in the content but is not on the website
+ * (decision 0414).
  */
 final readonly class Instance
 {
@@ -37,6 +39,7 @@ final readonly class Instance
         public array $areas = [],
         public ?string $id = null,
         public array $sizes = [],
+        public bool $hidden = false,
     ) {}
 
     /**
@@ -74,7 +77,7 @@ final readonly class Instance
 
         $sizes = array_filter(self::map($data['sizes'] ?? [], 'sizes'), \is_string(...));
 
-        return new self($name, $variant, self::map($data['options'] ?? [], 'options'), self::map($data['fields'] ?? [], 'fields'), $areas, $id, $sizes);
+        return new self($name, $variant, self::map($data['options'] ?? [], 'options'), self::map($data['fields'] ?? [], 'fields'), $areas, $id, $sizes, true === ($data['hidden'] ?? false));
     }
 
     /**
