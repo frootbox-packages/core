@@ -24,6 +24,7 @@ use Frootbox\Core\Language\Languages;
 use Frootbox\Core\Page\CreatePage;
 use Frootbox\Core\Page\DeletePage;
 use Frootbox\Core\Page\DiscardPage;
+use Frootbox\Core\Page\FindPage;
 use Frootbox\Core\Page\ListPageVersions;
 use Frootbox\Core\Page\MovePage;
 use Frootbox\Core\Page\Page;
@@ -81,6 +82,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass(PageTranslations::class)]
 #[CoversClass(Slug::class)]
 #[CoversClass(SuggestSlug::class)]
+#[CoversClass(FindPage::class)]
 #[CoversClass(ContentValidator::class)]
 #[CoversClass(Instance::class)]
 #[CoversClass(Revision::class)]
@@ -145,6 +147,29 @@ final class PagesTest extends NotesTestCase
         self::assertSame('uber-uns', $this->runner()->ask(new SuggestSlug('Über uns')));
         self::assertSame('北京', $this->runner()->ask(new SuggestSlug('北京', 'zh')), 'Other scripts keep their letters (decision 0158).');
         self::assertSame('', $this->runner()->ask(new SuggestSlug('🎉', 'de')));
+    }
+
+    public function testFindsThePageAtAnAddress(): void
+    {
+        $start = $this->createStart();
+        $jobs = $this->createPage($start->id, 'Karriere');
+        $this->publish($start->id, $jobs->id);
+        $draft = $this->createPage($jobs->id, 'Ausbildung');
+
+        $found = $this->runner()->ask(new FindPage('/karriere'));
+        self::assertSame(['id' => $jobs->id, 'status' => 'published', 'language' => 'de', 'contentLanguage' => 'de', 'path' => '/karriere', 'layout' => self::LAYOUT, 'parentId' => $start->id, 'title' => 'Karriere'], $found);
+        self::assertSame($start->id, $this->runner()->ask(new FindPage('/'))['id']);
+        self::assertSame($jobs->id, $this->runner()->ask(new FindPage('karriere/'))['id'], 'Slashes around do not matter.');
+        self::assertSame($jobs->id, $this->runner()->ask(new FindPage('/en/karriere'))['id'], 'English falls back to German (decision 0105).');
+
+        $found = $this->runner()->ask(new FindPage('/karriere/ausbildung'));
+        self::assertSame($draft->id, $found['id']);
+        self::assertSame('draft', $found['status']);
+        self::assertSame($jobs->id, $found['parentId']);
+
+        $this->expectException(EntityNotFoundException::class);
+        $this->expectExceptionMessage('There is no page at /nirgends.');
+        $this->runner()->ask(new FindPage('/nirgends'));
     }
 
     public function testThereIsOneStartPage(): void

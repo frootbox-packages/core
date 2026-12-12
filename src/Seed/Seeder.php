@@ -14,7 +14,6 @@ use Doctrine\DBAL\Connection;
 use Exception;
 use Frootbox\Core\Action\ActionException;
 use Frootbox\Core\Action\InvalidInputException;
-use Frootbox\Core\Action\Normalizer;
 use Frootbox\Core\Action\Runner;
 use Frootbox\Core\Extension\Extensions;
 use Frootbox\Core\Media\Uploads;
@@ -49,6 +48,9 @@ use Symfony\Component\Yaml\Yaml;
  *
  * All steps run in one transaction: if one fails, the database is as
  * before, so the file can be fixed and run again (decision 0194).
+ *
+ * The steps can also run on another installation over its REST API
+ * (RemoteTarget, decision 0407); files of upload steps stay local.
  */
 final readonly class Seeder
 {
@@ -120,14 +122,17 @@ final readonly class Seeder
      *
      * @param list<array{string, array<string, mixed>, string|null}> $steps
      * @param (callable(int, string): void)|null                     $progress Called before each step with its number and name
+     * @param Target|null                                            $target   This installation unless given
      *
      * @return array<string, mixed> The results remembered with "as"
      *
      * @throws SeedException
      */
-    public function run(array $steps, ?callable $progress = null): array
+    public function run(array $steps, ?callable $progress = null, ?Target $target = null): array
     {
-        return $this->connection->transactional(fn(): array => $this->runSteps($steps, $progress));
+        $target ??= new LocalTarget($this->runner, $this->uploads, $this->connection);
+
+        return $target->run(fn(): array => $this->runSteps($steps, $progress, $target));
     }
 
     /**
@@ -138,7 +143,7 @@ final readonly class Seeder
      *
      * @throws SeedException
      */
-    private function runSteps(array $steps, ?callable $progress): array
+    private function runSteps(array $steps, ?callable $progress, Target $target): array
     {
         $results = [];
 
@@ -156,7 +161,7 @@ final readonly class Seeder
                     $map[$key] = self::fill($value, $results, $number);
                 }
 
-                $result = self::UPLOAD === $name ? $this->store($map) : Normalizer::normalize($this->runner->call($name, $map));
+                $result = self::UPLOAD === $name ? $target->upload(self::uploadFile($map)) : $target->call($name, $map);
             } catch (InvalidInputException $error) {
                 throw new SeedException(\sprintf(
                     "Step %d (%s) has invalid input:\n%s",
@@ -177,21 +182,15 @@ final readonly class Seeder
     }
 
     /**
-     * Keeps the file of an upload step, a copy, and gives its token.
+     * The file of an upload step, as read() resolved it.
      *
      * @param array<string, mixed> $input
-     *
-     * @return array{token: string}
      */
-    private function store(array $input): array
+    private static function uploadFile(array $input): string
     {
         $file = $input['file'] ?? null;
 
-        if (!\is_string($file)) {
-            throw new SeedException('An upload needs a file.');
-        }
-
-        return ['token' => $this->uploads->store($file, basename($file), move: false)];
+        return \is_string($file) ? $file : throw new SeedException('An upload needs a file.');
     }
 
     /**

@@ -199,6 +199,7 @@ use Frootbox\Core\Page\CreatePage;
 use Frootbox\Core\Page\DeletePage;
 use Frootbox\Core\Page\DiscardPage;
 use Frootbox\Core\Page\EnterPage;
+use Frootbox\Core\Page\FindPage;
 use Frootbox\Core\Page\ListPageVersions;
 use Frootbox\Core\Page\LockPage;
 use Frootbox\Core\Page\MoveBlock;
@@ -402,7 +403,7 @@ final class CoreExtension implements Extension
             $registry->action($action);
         }
 
-        foreach ([ShowPageTree::class, ShowPage::class, ShowOutline::class, ListPageVersions::class, ShowPageHistory::class, ShowPageChanges::class, SuggestSlug::class, ListLayouts::class, ListBlocks::class, ListBlockGroups::class, ListIcons::class] as $query) {
+        foreach ([ShowPageTree::class, ShowPage::class, FindPage::class, ShowOutline::class, ListPageVersions::class, ShowPageHistory::class, ShowPageChanges::class, SuggestSlug::class, ListLayouts::class, ListBlocks::class, ListBlockGroups::class, ListIcons::class] as $query) {
             $registry->query($query);
         }
 
