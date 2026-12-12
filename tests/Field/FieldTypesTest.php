@@ -212,6 +212,40 @@ final class FieldTypesTest extends TestCase
         self::assertSame([], new InputValidator()->errors($schema, ['title' => "Zwei\r\nZeilen"]), 'The schema takes the break, also from a form.');
     }
 
+    public function testAHeadlineOffersAnEyebrowAndASubline(): void
+    {
+        $type = $this->types->get('headline');
+        self::assertInstanceOf(HeadlineType::class, $type);
+        $plain = new Field('title', 'headline', 'Title');
+        $field = new Field('title', 'headline', 'Title', settings: ['parts' => ['subline', 'eyebrow']]);
+        $value = ['text' => "Fresh\nevery week", 'eyebrow' => 'Our beans', 'subline' => 'Roasted in town'];
+
+        self::assertSame([], $type->parts($plain));
+        self::assertSame(['eyebrow', 'subline'], $type->parts($field), 'In the order they stand on the page.');
+        self::assertSame('Fresh<br>every week', (string) $type->output($value, $field), 'The heading itself as before.');
+        self::assertSame('Our beans', $type->part($value, $field, 'eyebrow'));
+        self::assertSame('Roasted in town', $type->part($value, $field, 'subline'));
+        self::assertSame('', $type->part('Only text', $field, 'eyebrow'), 'A string has no parts.');
+        self::assertSame('', $type->part($value, $plain, 'eyebrow'), 'A field without parts gives none.');
+        self::assertSame('Fresh every week Our beans Roasted in town', $type->searchText($value, $field));
+        self::assertSame('Fresh every week', HeadlineType::text($value) === null ? '' : HeadlineType::plain(HeadlineType::text($value)));
+
+        $schema = ['type' => 'object', 'properties' => ['title' => $type->valueSchema($field)]];
+        $validator = new InputValidator();
+        self::assertSame([], $validator->errors($schema, ['title' => 'A string still']), 'Content from before the parts keeps its form.');
+        self::assertSame([], $validator->errors($schema, ['title' => $value]));
+        self::assertSame([], $validator->errors($schema, ['title' => ['text' => null, 'eyebrow' => 'Alone']]), 'A form sends empty inputs as null.');
+        self::assertNotSame([], $validator->errors($schema, ['title' => ['text' => 'x', 'kicker' => 'no']]), 'Only the parts of the field.');
+        self::assertNotSame([], $validator->errors(['type' => 'object', 'properties' => ['title' => $type->valueSchema($plain)]], ['title' => $value]), 'Without parts only a string.');
+
+        self::assertSame('Fresh', $type->normalize(['text' => 'Fresh', 'eyebrow' => ' ', 'subline' => null], $field), 'Only the heading itself: a string.');
+        self::assertSame(['text' => 'Fresh', 'eyebrow' => 'Our beans'], $type->normalize(['text' => 'Fresh', 'eyebrow' => " Our  beans\n", 'subline' => ''], $field), 'Parts in one line, empty ones gone.');
+        self::assertSame(['eyebrow' => 'Our beans'], $type->normalize(['text' => '', 'eyebrow' => 'Our beans'], $field), 'A part without the heading yet.');
+        self::assertNull($type->normalize(['text' => null], $field));
+        self::assertSame('Fresh', $type->normalize(['text' => 'Fresh', 'eyebrow' => 'Lost'], $plain), 'A field without parts keeps the heading alone.');
+        self::assertSame('As is', $type->normalize('As is', $field));
+    }
+
     public function testKnowsItsTypes(): void
     {
         self::assertSame(['headline', 'text', 'richtext', 'link', 'list', 'image', 'video', 'icon', 'file', 'table', 'html', 'boolean', 'number', 'date', 'choice'], $this->types->names());

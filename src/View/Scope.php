@@ -15,6 +15,7 @@ use Frootbox\Core\Field\FieldTypes;
 use Frootbox\Core\Field\HasParts;
 use Frootbox\Core\Field\HasTextSizes;
 use Frootbox\Core\Field\OutputsHeadings;
+use Frootbox\Core\Field\Types\HeadlineType;
 use Frootbox\Core\Field\Types\TextType;
 use Frootbox\Core\Heading\Headings;
 use Frootbox\RichText\Html;
@@ -69,7 +70,7 @@ final readonly class Scope
         $field = $this->definition($name);
         $type = $this->types->get($field->type);
         $value = $this->values[$name] ?? null;
-        $extra = $type instanceof HasParts ? ['data-fb-parts' => implode(' ', $type->parts($field))] : [];
+        $extra = $type instanceof HasParts && [] !== $type->parts($field) ? ['data-fb-parts' => implode(' ', $type->parts($field))] : [];
 
         // Other parts of the block depend on the value: saving it rebuilds the page.
         if ($field->refresh) {
@@ -155,7 +156,9 @@ final readonly class Scope
      * Rank 0 is the main heading of the block, 1 and deeper are below it.
      * An empty field gives nothing and does not count, the element around
      * it goes if it holds nothing else; in the editing mode
-     * its placeholder shows at the level it would get.
+     * its placeholder shows at the level it would get. A headline with
+     * parts comes as <hgroup class="heading-group"> with the eyebrow and
+     * the subline around the heading (decision 0415).
      *
      * @param array<mixed> $attributes
      */
@@ -179,8 +182,29 @@ final readonly class Scope
         $level = $empty ? $headings->level($rank) : $headings->take($rank, $plain instanceof Markup ? (string) $plain : Html::escape($plain), $this->path . $name);
         $tag = 'h' . $level;
         $output = $this->field($name);
+        $heading = Html::open($tag, self::attributes($attributes)) . ($output instanceof Markup ? (string) $output : Html::escape(\is_string($output) ? $output : '')) . Html::close($tag);
+        $type = $this->types->get($field->type);
 
-        return new Markup(Html::open($tag, self::attributes($attributes)) . ($output instanceof Markup ? (string) $output : Html::escape(\is_string($output) ? $output : '')) . Html::close($tag), 'UTF-8');
+        if (!$type instanceof HeadlineType || [] === $type->parts($field)) {
+            return new Markup($heading, 'UTF-8');
+        }
+
+        // The eyebrow and the subline of the heading as a group (decision 0415).
+        $value = $this->values[$name] ?? null;
+        $visitor = null === $this->markup || $this->markup->anchors;
+
+        if ($visitor && null === HeadlineType::partText($value, HeadlineType::EYEBROW) && null === HeadlineType::partText($value, HeadlineType::SUBLINE)) {
+            return new Markup($heading, 'UTF-8');
+        }
+
+        $parts = [];
+
+        foreach ($type->parts($field) as $part) {
+            $content = $this->field($name, $part);
+            $parts[$part] = Html::element('p', $content instanceof Markup ? (string) $content : Html::escape(\is_string($content) ? $content : ''), ['class' => 'heading-group__' . $part]);
+        }
+
+        return new Markup(Html::element('hgroup', ($parts[HeadlineType::EYEBROW] ?? '') . $heading . ($parts[HeadlineType::SUBLINE] ?? ''), ['class' => 'heading-group']), 'UTF-8');
     }
 
     /**

@@ -102,7 +102,7 @@ final class ObjectOutput
             'data-fb-language' => $languages[0] ?? '',
             // Further fields may stay empty (decision 0240).
             ...($field->field->optional ? [] : ['data-fb-optional' => '']),
-            ...($kind instanceof HasParts ? ['data-fb-parts' => implode(' ', $kind->parts($field->field))] : []),
+            ...($kind instanceof HasParts && [] !== $kind->parts($field->field) ? ['data-fb-parts' => implode(' ', $kind->parts($field->field))] : []),
         ]);
     }
 

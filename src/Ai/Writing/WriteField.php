@@ -23,6 +23,7 @@ use Frootbox\Core\Field\Field;
 use Frootbox\Core\Field\FieldType;
 use Frootbox\Core\Field\FieldTypes;
 use Frootbox\Core\Field\OutputsHeadings;
+use Frootbox\Core\Field\Types\HeadlineType;
 use Frootbox\Core\Page\ContentField;
 use Frootbox\Core\Page\PageEditor;
 use Frootbox\Database\Ulid;
@@ -114,7 +115,7 @@ final readonly class WriteField implements Action, Scoped
 
         $answer = $wording->ask(self::NAME, 'field.' . $this->task->value, $this->prompt($wording, $type, $field->field, $text, $translation->title, $instruction), maxTokens: 'richtext' === $field->field->type ? 8192 : 2048);
 
-        return $this->suggestion($type, $field->field, $answer);
+        return $this->suggestion($type, $field->field, $answer, $field->value($translation->content));
     }
 
     private function text(FieldType $type, Field $field, mixed $value): string
@@ -128,6 +129,9 @@ final readonly class WriteField implements Action, Scoped
 
             return trim($html instanceof Stringable || \is_string($html) ? (string) $html : '');
         }
+
+        // The heading itself of a headline with parts (decision 0415).
+        $value = 'headline' === $field->type ? HeadlineType::text($value) : $value;
 
         return \is_string($value) ? trim($value) : '';
     }
@@ -173,7 +177,7 @@ final readonly class WriteField implements Action, Scoped
         return implode("\n", $lines);
     }
 
-    private function suggestion(FieldType $type, Field $field, string $answer): Suggestion
+    private function suggestion(FieldType $type, Field $field, string $answer, mixed $current): Suggestion
     {
         if ('richtext' === $field->type) {
             $document = new HtmlReader()->read($answer);
@@ -192,6 +196,11 @@ final readonly class WriteField implements Action, Scoped
 
         if ('' === $value || (\is_int($max) && mb_strlen($value) > $max)) {
             throw self::unfit();
+        }
+
+        // The eyebrow and subline of a headline stay as they are (decision 0415).
+        if ('headline' === $field->type && \is_array($current)) {
+            return new Suggestion($value, ['text' => $value, ...array_diff_key($current, ['text' => null])]);
         }
 
         return new Suggestion($value, $value);

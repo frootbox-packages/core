@@ -206,6 +206,28 @@ final class HeadingsTest extends TestCase
         self::assertStringContainsString('<h2 id="below" data-rank="1">Below</h2>', $html);
     }
 
+    public function testAHeadlineWithPartsComesAsAGroup(): void
+    {
+        $html = $this->page('acme/outline/Page', ['title' => 'About us'], [
+            $this->block('Trio', ['title' => ['text' => 'Fresh every week', 'eyebrow' => 'Our beans', 'subline' => 'Roasted in town']]),
+            $this->block('Trio', ['title' => ['text' => 'Only a subline', 'subline' => 'Below']]),
+            $this->block('Trio', ['title' => 'Alone']),
+            $this->block('Text', ['body' => self::richText([1, 'Below'])]),
+        ]);
+
+        self::assertStringContainsString('<hgroup class="heading-group"><p class="heading-group__eyebrow">Our beans</p><h2 class="trio__title">Fresh every week</h2><p class="heading-group__subline">Roasted in town</p></hgroup>', $html);
+        self::assertStringContainsString('<hgroup class="heading-group"><h2 class="trio__title">Only a subline</h2><p class="heading-group__subline">Below</p></hgroup>', $html, 'An empty part leaves out its element.');
+        self::assertStringContainsString('<section class="trio"><h2 class="trio__title">Alone</h2></section>', $html, 'Without parts the heading stands alone as before.');
+        self::assertStringContainsString('<h2 id="below" data-rank="1">Below</h2>', $html, 'The outline counts only the heading itself, the parts are no headings.');
+
+        $editMode = $this->container->get(EditMode::class);
+        self::assertInstanceOf(EditMode::class, $editMode);
+        $editMode->set(true, true);
+        $html = $this->page('acme/outline/Page', ['title' => 'About us'], [$this->block('Trio', ['title' => 'Alone'])]);
+
+        self::assertMatchesRegularExpression('~<hgroup class="heading-group"><p class="heading-group__eyebrow" data-fb-field="title" data-fb-type="headline" [^>]*data-fb-parts="eyebrow subline" data-fb-part="eyebrow" tabindex="0" data-fb-value="&quot;Alone&quot;"></p><h2 class="trio__title" data-fb-field="title" [^>]*>Alone</h2><p class="heading-group__subline" data-fb-field="title" [^>]*data-fb-part="subline"[^>]*></p></hgroup>~', $html, 'Editors see the empty parts to fill them.');
+    }
+
     public function testHeadingChecksItsUse(): void
     {
         $types = $this->get(FieldTypes::class);

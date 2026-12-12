@@ -120,7 +120,8 @@ final readonly class ExampleContent
         $t = fn(mixed $text): mixed => \is_string($text) ? $this->translator->in($language, $text, $this->packages($block)) : $text;
 
         return match ($field->type) {
-            'headline', 'text' => $t($value),
+            'headline' => \is_array($value) ? array_map($t, $value) : $t($value),
+            'text' => $t($value),
             'richtext' => $this->richText($value, $t),
             'link' => \is_array($value) ? [...$value, 'text' => $t($value['text'] ?? null)] : $value,
             'list' => \is_array($value) ? array_map(fn(mixed $entry): mixed => \is_array($entry) ? $this->fields($entry, $field->fields, $block, $language) : $entry, $value) : $value,
