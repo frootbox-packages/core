@@ -4,6 +4,7 @@ fields:
   cover: { type: image, ratio: "16:9", sizes: "50vw", optional: true }
   hero: { type: image, eager: true, optional: true }
   clip: { type: video, optional: true }
+  loop: { type: video, silent: true, optional: true }
   download: { type: file, optional: true }
   more: { type: link, optional: true }
   symbol: { type: icon, optional: true }
@@ -13,4 +14,4 @@ fields:
     fields:
       picture: { type: image }
 #}
-<div class="gallery">{{ field('cover') }}{{ field('hero') }}{{ field('clip') }}{{ field('download') }}{{ field('symbol') }}{{ field('more') }}{% if value('more') %}<i data-url="{{ url(value('more')) }}"></i>{% endif %}{% for entry in field('pictures') %}{{ entry.field('picture') }}{% endfor %}</div>
+<div class="gallery">{{ field('cover') }}{{ field('hero') }}{{ field('clip') }}{{ field('loop') }}{{ field('download') }}{{ field('symbol') }}{{ field('more') }}{% if value('more') %}<i data-url="{{ url(value('more')) }}"></i>{% endif %}{% for entry in field('pictures') %}{{ entry.field('picture') }}{% endfor %}</div>

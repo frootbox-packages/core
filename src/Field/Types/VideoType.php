@@ -35,6 +35,12 @@ use Twig\Markup;
  * with its codec in the type, so a browser skips what it cannot play.
  * The description of the medium names the player. Without a poster the
  * browser loads the first data of the film to show its first picture.
+ *
+ * Settings: "silent" makes it a moving picture instead of a player: it
+ * starts by itself without sound, repeats and has no controls, for a
+ * clip beside a text or behind a stage. A block that uses it should
+ * pause the clip for people who ask their browser for less motion
+ * (prefers-reduced-motion), the HTML alone cannot.
  */
 #[AsFieldType('video', 'A video from the media library')]
 final readonly class VideoType implements ReferencesMedia
@@ -49,7 +55,7 @@ final readonly class VideoType implements ReferencesMedia
 
     public function settings(): array
     {
-        return [];
+        return ['silent' => ['type' => 'boolean']];
     }
 
     public function valueSchema(Field $field): array
@@ -88,9 +94,7 @@ final readonly class VideoType implements ReferencesMedia
             $label = \is_string($value['alt'] ?? null) ? trim($value['alt']) : '';
 
             return new Markup(Html::open('video', [
-                'controls' => true,
-                'playsinline' => true,
-                'preload' => null === $sample->poster ? 'metadata' : 'none',
+                ...self::playback($field, null === $sample->poster),
                 'width' => $sample->width > 0 ? $sample->width : null,
                 'height' => $sample->height > 0 ? $sample->height : null,
                 'poster' => $sample->poster,
@@ -125,14 +129,28 @@ final readonly class VideoType implements ReferencesMedia
         $label = $this->service(MediaDrafts::class)->seenTexts($video->id)[$this->service(Delivery::class)->contentLanguage()->code]['alt'] ?? '';
 
         return new Markup(Html::open('video', [
-            'controls' => true,
-            'playsinline' => true,
-            'preload' => null === $poster ? 'metadata' : 'none',
+            ...self::playback($field, null === $poster),
             'width' => $video->width > 0 ? $video->width : null,
             'height' => $video->height > 0 ? $video->height : null,
             'poster' => null === $poster ? null : $this->poster($poster),
             'aria-label' => '' === trim($label) ? null : trim($label),
         ]) . $sources . '</video>', 'UTF-8');
+    }
+
+    /**
+     * The attributes that say how the video plays: a player with controls,
+     * or with "silent" a moving picture that starts by itself without
+     * sound and repeats.
+     *
+     * @return array<string, bool|string>
+     */
+    private static function playback(Field $field, bool $withoutPoster): array
+    {
+        if (true === $field->setting('silent')) {
+            return ['autoplay' => true, 'muted' => true, 'loop' => true, 'playsinline' => true, 'preload' => 'auto'];
+        }
+
+        return ['controls' => true, 'playsinline' => true, 'preload' => $withoutPoster ? 'metadata' : 'none'];
     }
 
     private function medium(string $id): ?Medium

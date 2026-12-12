@@ -142,13 +142,17 @@ final class VideoMediaTest extends NotesTestCase
         $this->assertInvalid(fn() => $this->addSource($image->id, VideoFiles::webm($this->path('webm'), 10, 10, padding: 'x')), '/mediaId');
 
         $poster = $this->runner()->run(new CreateMedium($this->receive($this->image(1600, 900), 'standbild.jpg')['upload']));
-        $html = $this->publishWith(['media' => $video->id, 'poster' => $poster->id]);
+        $html = $this->publishWith(['media' => $video->id, 'poster' => $poster->id], loop: ['media' => $video->id]);
 
         self::assertMatchesRegularExpression('#<video controls playsinline preload="none" width="1920" height="1080" poster="/media/' . $poster->id . '/1/standbild-1280x0-[0-9a-f]{16}\.(webp|jpg)" aria-label="Kaffeebohnen in der Trommel">#', $html);
-        preg_match_all('#<source src="([^"]+)" type="([^"]+)">#', $html, $sources);
+        preg_match_all('#<source src="([^"]+)" type="([^"]+)">#', explode('</video>', $html)[0], $sources);
         self::assertSame(['video/mp4; codecs=&quot;hvc1.1.6.L93.B0&quot;', 'video/webm; codecs=&quot;vp9&quot;', 'video/mp4; codecs=&quot;avc1.64001F&quot;'], $sources[2]);
         self::assertStringEndsWith('.mp4', $sources[1][2]);
         self::assertStringContainsString('-main-', $sources[1][2]);
+
+        // With "silent" the field is a moving picture: no controls, by itself, without sound, in a loop.
+        self::assertMatchesRegularExpression('#<video autoplay muted loop playsinline preload="auto" width="1920" height="1080" aria-label="Kaffeebohnen in der Trommel">#', $html);
+        self::assertStringNotContainsString('<video autoplay muted loop playsinline preload="auto" width="1920" height="1080" poster=', $html);
 
         $this->runner()->run(new DeleteMediaSource($video->id, $video->sources[0]['id']));
         self::assertCount(1, $this->get(MediaSources::class)->of($video->id));
@@ -229,10 +233,11 @@ final class VideoMediaTest extends NotesTestCase
      *
      * @param array<string, string>      $clip
      * @param array<string, string>|null $cover
+     * @param array<string, string>|null $loop
      */
-    private function publishWith(array $clip, ?array $cover = null): string
+    private function publishWith(array $clip, ?array $cover = null, ?array $loop = null): string
     {
-        $fields = ['clip' => $clip] + (null === $cover ? [] : ['cover' => $cover]);
+        $fields = ['clip' => $clip] + (null === $cover ? [] : ['cover' => $cover]) + (null === $loop ? [] : ['loop' => $loop]);
         $page = $this->runner()->run(new CreatePage('acme/base/Page', ['de' => ['title' => 'Start', 'content' => ['fields' => ['heading' => 'Film'], 'areas' => ['main' => [
             ['block' => 'acme/media/Gallery', 'fields' => $fields],
         ]]]]]))->id;
