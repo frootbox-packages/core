@@ -201,6 +201,59 @@ final readonly class ImageType implements ReferencesMedia, HasParts, Searchable
     }
 
     /**
+     * Holds the place of an image not chosen yet in the editing mode
+     * (decision 0420): a grey picture in the size the field recommends,
+     * 3:2 without a ratio, with a hint to drop a file or to click. As an
+     * <img> the theme styles it like every image, so the page shows where
+     * the image goes and how large it is. Icon and hint are drawn at the
+     * density of the recommendation, so they read at the size the field
+     * is shown, and only where they fit.
+     */
+    public function placeholder(Field $field): Markup
+    {
+        $recommended = ImageRecommendation::of($field);
+        $width = $recommended->width ?? ImageRecommendation::widthFor('100vw');
+        $height = $recommended->height ?? (int) round($width * 2 / 3);
+        // One CSS pixel in the units of the picture.
+        $px = ImageRecommendation::DENSITY;
+        $hint = $this->service(Translator::class)->get('Drop an image here or click to choose one');
+        $icon = min($width, $height) >= 60 * $px;
+        $text = $icon && $height >= 100 * $px && mb_strlen($hint) * 6 * $px <= $width * 0.9;
+        $middle = $height / 2 - ($text ? 10 * $px : 0);
+
+        $svg = \sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %1$d %2$d"><rect width="%1$d" height="%2$d" fill="#e4e4e7"/>', $width, $height)
+            . \sprintf('<rect x="%1$s" y="%1$s" width="%2$s" height="%3$s" fill="none" stroke="#a1a1aa" stroke-width="%1$s" stroke-dasharray="%4$s %5$s"/>', $px, $width - 2 * $px, $height - 2 * $px, 6 * $px, 4 * $px);
+
+        if ($icon) {
+            $svg .= \sprintf(
+                '<g transform="translate(%s %s) scale(%s)" fill="none" stroke="#71717a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 15-4.5-4.5L9 18"/><path d="m3 17 4-4 3 3"/></g>',
+                round($width / 2 - 16 * $px, 1),
+                round($middle - 16 * $px, 1),
+                round(32 * $px / 24, 3),
+            );
+        }
+
+        if ($text) {
+            $svg .= \sprintf(
+                '<text x="%s" y="%s" text-anchor="middle" font-family="system-ui, sans-serif" font-size="%s" fill="#52525b">%s</text>',
+                round($width / 2, 1),
+                round($middle + 34 * $px, 1),
+                13 * $px,
+                htmlspecialchars($hint, \ENT_XML1 | \ENT_QUOTES, 'UTF-8'),
+            );
+        }
+
+        return new Markup(Html::open('img', [
+            'src' => 'data:image/svg+xml;base64,' . base64_encode($svg . '</svg>'),
+            'width' => $width,
+            'height' => $height,
+            'alt' => '',
+            'decoding' => 'async',
+            'data-fb-placeholder-image' => true,
+        ]), 'UTF-8');
+    }
+
+    /**
      * The image with the badge of decision 0251, as it is without a label.
      * The texts are in the language of the page, translated by the themes.
      */

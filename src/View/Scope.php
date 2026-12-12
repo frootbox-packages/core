@@ -17,6 +17,7 @@ use Frootbox\Core\Field\HasTextSizes;
 use Frootbox\Core\Field\OutputsHeadings;
 use Frootbox\Core\Field\Types\HeadlineType;
 use Frootbox\Core\Field\Types\ImageRecommendation;
+use Frootbox\Core\Field\Types\ImageType;
 use Frootbox\Core\Field\Types\TextType;
 use Frootbox\Core\Heading\Headings;
 use Frootbox\RichText\Html;
@@ -114,6 +115,13 @@ final readonly class Scope
 
         // A preview shows what visitors see, with light marks (decision 0156).
         $visitor = null === $this->markup || $this->markup->anchors;
+
+        // An image not chosen yet holds its place while editing, as a target for a file (decision 0420).
+        if ($type instanceof ImageType && !$visitor && ($output instanceof Markup || \is_string($output)) && '' === (string) $output) {
+            $output = $type->placeholder($field);
+            $extra['data-fb-empty'] = '';
+        }
+
         $sized = null !== $size && $visitor && (\is_string($output) || $output instanceof Markup) ? TextSizes::wrap($output, $size) : $output;
 
         return match (true) {

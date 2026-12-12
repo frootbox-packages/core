@@ -119,6 +119,24 @@ final class CaptionAndCopyrightTest extends NotesTestCase
         self::assertMatchesRegularExpression('#<figure class="figure"><picture>.+</picture></figure>#', $this->startPage(false));
     }
 
+    public function testAnImageNotChosenHoldsItsPlaceWhileEditing(): void
+    {
+        $page = $this->runner()->run(new CreatePage('acme/base/Page', ['de' => ['title' => 'Start', 'content' => ['fields' => ['heading' => 'Bild'], 'areas' => ['main' => [
+            ['block' => 'acme/media/Figure', 'fields' => []],
+        ]]]]]))->id;
+        $this->runner()->run(new PublishPages([$page]));
+
+        self::assertStringNotContainsString('data:image/svg+xml', $this->startPage(false), 'Visitors get nothing for an empty field (decision 0144).');
+
+        $editing = $this->startPage(true);
+        self::assertMatchesRegularExpression('#<fb-field data-fb-field="image" data-fb-type="image" [^>]*data-fb-empty=""[^>]*><img src="data:image/svg\+xml;base64,([A-Za-z0-9+/=]+)" width="2560" height="1707" alt="" decoding="async" data-fb-placeholder-image></fb-field>#', $editing, 'A grey picture holds the place, in the width for 100vw and 3:2 (decision 0420).');
+        preg_match('#data-fb-field="image"[^>]*><img src="data:image/svg\+xml;base64,([A-Za-z0-9+/=]+)"#', $editing, $match);
+        $svg = base64_decode($match[1] ?? '', true);
+        self::assertIsString($svg);
+        self::assertStringStartsWith('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2560 1707">', $svg);
+        self::assertStringContainsString('>Drop an image here or click to choose one</text>', $svg);
+    }
+
     public function testAPartTheFieldDoesNotOfferIsAnErrorInTheTemplate(): void
     {
         $scope = new Scope(['plain' => new Field('plain', 'image', 'Plain'), 'title' => new Field('title', 'text', 'Title')], [], $this->get(FieldTypes::class));
