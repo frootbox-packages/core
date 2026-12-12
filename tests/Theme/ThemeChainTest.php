@@ -40,6 +40,18 @@ final class ThemeChainTest extends TestCase
         self::assertFalse($chain->contains('acme/news'));
     }
 
+    public function testSizesThePreviewFromTheMostSpecificTheme(): void
+    {
+        self::assertSame(['tablet' => 820, 'phone' => 390], ThemeChain::resolve(new Extensions([self::theme('acme/a', [])]), 'acme/a')->preview());
+
+        $chain = ThemeChain::resolve(new Extensions([
+            self::theme('acme/a', ['preview' => ['tablet' => 1024, 'phone' => 360]]),
+            self::theme('acme/b', ['parent' => 'acme/a', 'preview' => ['phone' => 412]]),
+        ]), 'acme/b');
+
+        self::assertSame(['tablet' => 1024, 'phone' => 412], $chain->preview());
+    }
+
     public function testChildrenOverrideTokens(): void
     {
         $chain = ThemeChain::resolve(FixtureSite::extensions(), 'acme/site');
@@ -220,6 +232,9 @@ final class ThemeChainTest extends TestCase
         yield 'frame with unknown key' => [new Extensions([self::theme('acme/a', ['design' => ['surfaces' => ['dark' => ['label' => 'Dark', 'block' => 'Section', 'area' => 'first', 'class' => 'dark']]]])]), 'acme/a', '"design.surfaces.dark" contains unknown keys: class. Allowed are label, block, variant, area, options'];
         yield 'frame with a bad name' => [new Extensions([self::theme('acme/a', ['design' => ['places' => ['Column' => ['label' => 'Column', 'block' => 'Section', 'area' => 'first']]]])]), 'acme/a', 'the name must be small letters'];
         yield 'field as text' => [new Extensions([self::theme('acme/a', ['fields' => ['address' => 'text']])]), 'acme/a', 'or be false to drop it from a parent'];
+        yield 'preview as a list' => [new Extensions([self::theme('acme/a', ['preview' => 820])]), 'acme/a', '"preview" must give the widths by screen'];
+        yield 'preview with a desktop' => [new Extensions([self::theme('acme/a', ['preview' => ['desktop' => 1200]])]), 'acme/a', 'from 240 to 2000 for tablet and phone'];
+        yield 'preview too narrow' => [new Extensions([self::theme('acme/a', ['preview' => ['phone' => 100]])]), 'acme/a', 'from 240 to 2000'];
         yield 'text sizes as a list' => [new Extensions([self::theme('acme/a', ['text-sizes' => 'small'])]), 'acme/a', '"text-sizes" must list the sizes by name'];
         yield 'text size named normal' => [new Extensions([self::theme('acme/a', ['text-sizes' => ['normal' => ['label' => 'Normal', 'size' => '1rem']]])]), 'acme/a', 'other than "normal"'];
         yield 'text size without size' => [new Extensions([self::theme('acme/a', ['text-sizes' => ['large' => ['label' => 'Large']]])]), 'acme/a', 'the text size "large" needs a "label" and a "size"'];

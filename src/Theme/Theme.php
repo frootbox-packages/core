@@ -63,7 +63,10 @@ use Frootbox\Core\Language\Script;
  */
 final readonly class Theme
 {
-    private const array KEYS = ['parent', 'tokens', 'fonts', 'scripts', 'fields', 'navigations', 'blocks', 'layouts', 'design', 'icon', 'text-sizes'];
+    private const array KEYS = ['parent', 'tokens', 'fonts', 'scripts', 'fields', 'navigations', 'blocks', 'layouts', 'design', 'icon', 'text-sizes', 'preview'];
+
+    /** The screens of the preview a theme may size (decision 0410). */
+    public const array SCREENS = ['tablet' => 820, 'phone' => 390];
 
     private const array TEXT_SIZE = ['label', 'size', 'leading'];
 
@@ -87,6 +90,7 @@ final readonly class Theme
      * @param array<string, Frame>|null      $surfaces    As $places
      * @param string|null                    $icon        Absolute path of a square PNG for the favicon (decision 0318)
      * @param array<string, TextSize|false>  $textSizes   By name, false drops a size of a parent (decision 0397)
+     * @param array<string, int>             $preview     Width in pixels of the tablet and the phone in the preview (decision 0410)
      */
     public function __construct(
         public string $name,
@@ -104,6 +108,7 @@ final readonly class Theme
         public ?array $surfaces = null,
         public ?string $icon = null,
         public array $textSizes = [],
+        public array $preview = [],
     ) {}
 
     public static function fromPackage(ExtensionPackage $package): ?self
@@ -158,7 +163,32 @@ final readonly class Theme
         $definitions = [];
         $flat = self::flatten($tokens, '', $where, $definitions);
 
-        return new self($package->name, $package->path, $parent, $flat, $navigations, $definitions, self::fonts($package->theme['fonts'] ?? [], $where, $package->path), $fields, self::scripts($package->theme['scripts'] ?? [], $where), Offer::from($package->theme['blocks'] ?? null, 'blocks', $where), Offer::from($package->theme['layouts'] ?? null, 'layouts', $where), Frame::list($package->theme['design'] ?? null, Frame::PLACES, $package->name, $where), Frame::list($package->theme['design'] ?? null, Frame::SURFACES, $package->name, $where), self::icon($package->theme['icon'] ?? null, $where, $package->path), self::textSizes($package->theme['text-sizes'] ?? [], $where));
+        return new self($package->name, $package->path, $parent, $flat, $navigations, $definitions, self::fonts($package->theme['fonts'] ?? [], $where, $package->path), $fields, self::scripts($package->theme['scripts'] ?? [], $where), Offer::from($package->theme['blocks'] ?? null, 'blocks', $where), Offer::from($package->theme['layouts'] ?? null, 'layouts', $where), Frame::list($package->theme['design'] ?? null, Frame::PLACES, $package->name, $where), Frame::list($package->theme['design'] ?? null, Frame::SURFACES, $package->name, $where), self::icon($package->theme['icon'] ?? null, $where, $package->path), self::textSizes($package->theme['text-sizes'] ?? [], $where), self::preview($package->theme['preview'] ?? [], $where));
+    }
+
+    /**
+     * The widths of the preview: "preview: { tablet: 1024, phone: 360 }"
+     * in pixels, each between 240 and 2000 (decision 0410).
+     *
+     * @return array<string, int>
+     */
+    private static function preview(mixed $preview, string $where): array
+    {
+        if (!\is_array($preview)) {
+            throw new ThemeException(\sprintf('%s: "preview" must give the widths by screen, e.g. "{ tablet: 1024, phone: 360 }".', $where));
+        }
+
+        $widths = [];
+
+        foreach ($preview as $screen => $width) {
+            if (!isset(self::SCREENS[$screen]) || !\is_int($width) || $width < 240 || $width > 2000) {
+                throw new ThemeException(\sprintf('%s: "preview" takes a width in pixels from 240 to 2000 for %s, e.g. "{ tablet: 1024, phone: 360 }".', $where, implode(' and ', array_keys(self::SCREENS))));
+            }
+
+            $widths[$screen] = $width;
+        }
+
+        return $widths;
     }
 
     /**

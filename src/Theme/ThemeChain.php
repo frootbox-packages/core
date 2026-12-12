@@ -219,6 +219,23 @@ final readonly class ThemeChain
     }
 
     /**
+     * The widths of the tablet and the phone in the preview: the most
+     * specific theme that names one wins, else the defaults (decision 0410).
+     *
+     * @return array{tablet: int, phone: int}
+     */
+    public function preview(): array
+    {
+        $widths = [];
+
+        foreach (array_reverse($this->themes) as $theme) {
+            $widths = [...$widths, ...$theme->preview];
+        }
+
+        return ['tablet' => $widths['tablet'] ?? Theme::SCREENS['tablet'], 'phone' => $widths['phone'] ?? Theme::SCREENS['phone']];
+    }
+
+    /**
      * The text sizes a field offers by its setting "sizes": true for all,
      * a list of names for those, false for none; left out gives what
      * $byDefault says (decisions 0397 and 0399).
