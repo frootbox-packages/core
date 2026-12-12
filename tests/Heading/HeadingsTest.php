@@ -97,6 +97,25 @@ final class HeadingsTest extends TestCase
         self::assertStringNotContainsString('Dropped', $html, 'The answer allows no headings.');
     }
 
+    public function testAHiddenBlockLeavesTheH1ToTheNextOne(): void
+    {
+        $blocks = [
+            [...$this->block('Hero', ['title' => 'Gone for now']), 'id' => 'hidden01', 'hidden' => true],
+            $this->block('Hero', ['title' => 'Shown']),
+            $this->block('Text', ['title' => 'Below']),
+        ];
+
+        self::assertSame(['h1 Shown', 'h2 Below'], self::outline($this->page('acme/outline/OnePage', [], $blocks)));
+
+        $editMode = $this->container->get(EditMode::class);
+        self::assertInstanceOf(EditMode::class, $editMode);
+        $editMode->set(true, true);
+        $html = $this->page('acme/outline/OnePage', [], $blocks);
+
+        self::assertSame(['h1 Gone for now', 'h1 Shown', 'h2 Below'], self::outline($html), 'While editing the hidden block shows the level it would get, and the page counts it for nothing.');
+        self::assertMatchesRegularExpression('~<section data-fb-block="hidden01"[^>]* data-fb-hidden~', $html);
+    }
+
     public function testNeverSkipsALevelOrRepeatsTheH1(): void
     {
         $nested = $this->block('Hero', ['title' => 'Deep down']);

@@ -37,6 +37,15 @@ final class Headings
     ) {}
 
     /**
+     * A copy with its own outline: what a hidden block shows while
+     * editing counts for nothing on the page (decision 0414).
+     */
+    public function __clone()
+    {
+        $this->outline = clone $this->outline;
+    }
+
+    /**
      * The level a heading of the rank asks for.
      */
     public function wanted(int $rank): int

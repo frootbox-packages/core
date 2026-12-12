@@ -196,12 +196,14 @@ final readonly class ComponentRenderer
         $level = $frame->component->areas[$name]->level;
 
         foreach ($frame->instance->areas[$name] ?? [] as $block) {
-            // A hidden block is only there while editing (decision 0414).
+            // A hidden block is only there while editing, with the headings it
+            // would get, but it takes none from the page (decision 0414).
             if ($block->hidden && !$marking) {
                 continue;
             }
 
-            $rendered = $this->render(ComponentKind::Block, $block, $frame->depth + 1, $frame->assets, $frame->headings->inArea($level, $block->id));
+            $headings = $block->hidden ? clone $frame->headings : $frame->headings;
+            $rendered = $this->render(ComponentKind::Block, $block, $frame->depth + 1, $frame->assets, $headings->inArea($level, $block->id));
             $rendered = null === $language ? $rendered : self::withLanguage($rendered, $language->code, $direction);
             $component = $marked ? $this->service(Components::class)->get(ComponentKind::Block, $block->name) : null;
 
