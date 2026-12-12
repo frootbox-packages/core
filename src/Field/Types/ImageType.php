@@ -44,7 +44,10 @@ use Twig\Markup;
  * tells the browser how wide it is shown, e.g. "(min-width: 60rem) 50vw,
  * 100vw"; "eager" loads it at once with high priority, for the first
  * image on a page such as in a hero. Without "ratio" the <img> gets its
- * focus point as object-position, so CSS with object-fit: cover keeps it. {{ field('image') }} gives a <picture> with modern formats and
+ * focus point as object-position, so CSS with object-fit: cover keeps it.
+ * From "ratio" and "sizes" the core recommends the size an image should
+ * have (decision 0416, ImageRecommendation), shown where it is chosen;
+ * "minWidth" names the width in pixels instead. {{ field('image') }} gives a <picture> with modern formats and
  * all widths, an SVG a single <img> (decision 0182); a deleted medium gives nothing. The editing mode shows the
  * draft of the medium, visitors the published state (decision 0147).
  *
@@ -81,6 +84,7 @@ final readonly class ImageType implements ReferencesMedia, HasParts, Searchable
         return [
             'ratio' => ['type' => 'string', 'pattern' => self::RATIO_PATTERN],
             'sizes' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 300],
+            'minWidth' => ['type' => 'integer', 'minimum' => 1],
             'eager' => ['type' => 'boolean'],
             self::CAPTION => ['type' => 'boolean'],
         ];

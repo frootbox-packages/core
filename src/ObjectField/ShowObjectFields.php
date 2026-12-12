@@ -13,13 +13,14 @@ use Frootbox\Core\Action\Query;
 use Frootbox\Core\Action\Schema\Description;
 use Frootbox\Core\Field\Field;
 use Frootbox\Core\Field\FieldTypes;
+use Frootbox\Core\Field\Types\ImageRecommendation;
 
 /**
  * The further fields of a type of objects (decisions 0234, 0240), for
  * the API, the AI, the app and the form of the module. They come from
  * the views of the active theme, so they change with it.
  *
- * @phpstan-type Described array{name: string, type: string, label: string, description: string, translatable: bool, settings: array<string, mixed>, value: array<string, mixed>, fields: list<array<string, mixed>>, sources: list<string>, labels: array<string, string>}
+ * @phpstan-type Described array{name: string, type: string, label: string, description: string, translatable: bool, settings: array<string, mixed>, recommended: array{ratio: string|null, width: int, height: int|null}|null, value: array<string, mixed>, fields: list<array<string, mixed>>, sources: list<string>, labels: array<string, string>}
  *
  * @implements Query<list<Described>>
  */
@@ -62,6 +63,8 @@ final readonly class ShowObjectFields implements Query
             'description' => $field->description,
             'translatable' => false,
             'settings' => $settings,
+            // The size an image should have (decision 0416).
+            'recommended' => 'image' === $field->type ? ImageRecommendation::of($field)?->toArray() : null,
             'value' => $types->get($field->type)->valueSchema($field),
             'fields' => array_values(array_map(static fn(Field $sub): array => self::describe($sub, $types), $field->fields)),
             'sources' => [],

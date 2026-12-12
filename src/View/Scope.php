@@ -16,6 +16,7 @@ use Frootbox\Core\Field\HasParts;
 use Frootbox\Core\Field\HasTextSizes;
 use Frootbox\Core\Field\OutputsHeadings;
 use Frootbox\Core\Field\Types\HeadlineType;
+use Frootbox\Core\Field\Types\ImageRecommendation;
 use Frootbox\Core\Field\Types\TextType;
 use Frootbox\Core\Heading\Headings;
 use Frootbox\RichText\Html;
@@ -79,6 +80,13 @@ final readonly class Scope
 
         if (null !== $part) {
             return $this->part($name, $field, $type, $value, $part, $extra);
+        }
+
+        // What an image here should look like, for the dialog (decision 0416); its parts find it at the field.
+        $recommended = 'image' === $field->type ? ImageRecommendation::of($field) : null;
+
+        if (null !== $recommended) {
+            $extra['data-fb-image'] = json_encode($recommended->toArray(), \JSON_THROW_ON_ERROR);
         }
 
         if ($type instanceof OutputsHeadings && null !== $this->headings) {

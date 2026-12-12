@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Frootbox\Core\Component;
 
 use Frootbox\Core\Field\Field;
+use Frootbox\Core\Field\Types\ImageRecommendation;
 
 /**
  * A field of a block in block.list, for its settings (decision 0123).
@@ -38,6 +39,8 @@ final readonly class FieldSummary
          * @var array<string, mixed>
          */
         public array $settings = [],
+        /** The size an image should have for this field (decision 0416) */
+        public ?ImageRecommendation $recommended = null,
     ) {}
 
     public static function of(Field $field): self
@@ -54,6 +57,7 @@ final readonly class FieldSummary
             [] === $field->fields ? null : $field->intSetting('max'),
             'image' === $field->type && true === $field->setting('caption'),
             $field->settings,
+            'image' === $field->type ? ImageRecommendation::of($field) : null,
         );
     }
 
