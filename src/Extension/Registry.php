@@ -478,7 +478,8 @@ final class Registry
 
     /**
      * A type of objects that pages show in spaces, e.g. news articles
-     * (decisions 0219, 0232).
+     * (decisions 0219, 0232). A plugin that also implements
+     * Plugin\Editable is edited at its block on the website (decision 0412).
      *
      * @param class-string<Plugin> $class
      */
