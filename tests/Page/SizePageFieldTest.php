@@ -128,7 +128,7 @@ final class SizePageFieldTest extends NotesTestCase
         $editing = $this->html(Actor::user($admin->id, $admin->name));
 
         self::assertStringContainsString('<p class="sized__lead text-size-large" data-fb-field="lead" data-fb-type="text" data-fb-label="Lead" data-fb-optional data-fb-sizes="small large" data-fb-size="large" tabindex="0"', $editing, 'While editing the element carries the marks and one class attribute.');
-        self::assertStringContainsString('data-fb-field="plain" data-fb-type="text" data-fb-label="Plain" data-fb-optional tabindex="0"', $editing, 'Without sizes no choice.');
+        self::assertStringContainsString('data-fb-field="plain" data-fb-type="text" data-fb-label="Plain" data-fb-optional data-fb-refresh="" tabindex="0"', $editing, 'Without sizes no choice; "refresh: true" marks the field for rebuilding the page.');
     }
 
     /**

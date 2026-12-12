@@ -81,6 +81,8 @@ final readonly class DefinitionReader
         'description' => ['type' => 'string'],
         'optional' => ['type' => 'boolean'],
         'placeholder' => ['type' => 'string'],
+        // Saving it on the website rebuilds the page, because other parts of the block depend on its value.
+        'refresh' => ['type' => 'boolean'],
     ];
 
     /** Keys of a field below "object" in addition (decisions 0240, 0250). */
@@ -363,6 +365,7 @@ final readonly class DefinitionReader
                 $settings,
                 $subfields,
                 self::string($definition['placeholder'] ?? null) ?? '',
+                true === ($definition['refresh'] ?? false),
             );
         }
 

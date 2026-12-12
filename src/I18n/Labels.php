@@ -90,6 +90,7 @@ final class Labels
             $field->settings,
             $this->fields($field->fields, $package),
             $this->text($field->placeholder, $package),
+            $field->refresh,
         ), $fields);
     }
 

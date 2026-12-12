@@ -71,6 +71,11 @@ final readonly class Scope
         $value = $this->values[$name] ?? null;
         $extra = $type instanceof HasParts ? ['data-fb-parts' => implode(' ', $type->parts($field))] : [];
 
+        // Other parts of the block depend on the value: saving it rebuilds the page.
+        if ($field->refresh) {
+            $extra['data-fb-refresh'] = '';
+        }
+
         if (null !== $part) {
             return $this->part($name, $field, $type, $value, $part, $extra);
         }
@@ -79,7 +84,7 @@ final readonly class Scope
             $headings = $this->headings;
             $path = $this->path . $name;
             // The editor shows headings at the level they get (decision 0129).
-            $extra = ['data-fb-headings' => $type->headingRanks($field), 'data-fb-heading-flow' => json_encode($headings->flow(), \JSON_THROW_ON_ERROR)];
+            $extra = [...$extra, 'data-fb-headings' => $type->headingRanks($field), 'data-fb-heading-flow' => json_encode($headings->flow(), \JSON_THROW_ON_ERROR)];
             $output = $type->outputWithHeadings($value, $field, static fn(int $rank, string $content): int => $headings->take($rank, $content, $path));
         } else {
             $output = $type->output($value, $field);

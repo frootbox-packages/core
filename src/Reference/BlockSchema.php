@@ -60,6 +60,7 @@ final class BlockSchema
         'field.description' => 'A hint for editors.',
         'field.optional' => '`true`: a page can be published without a value. Visitors don’t see an empty optional field.',
         'field.placeholder' => 'Shown in the empty field while editing, e.g. “What it is about”.',
+        'field.refresh' => '`true`: saving the field on the website rebuilds the page, for a field other parts of the block depend on, e.g. the address of a video that shows once it is entered. Only needed for headlines and plain text; other types rebuild on their own.',
         'field.fields' => 'For types with entries such as `list`: the fields of each entry. Required there.',
         'field.translatable' => 'Only under `object`: whether the value differs per language. Texts do, other types don’t; this turns it around.',
         'field.labels' => 'Only under `object`: the label per language, e.g. `{ de: Preis, en: Price }`.',

@@ -3,7 +3,7 @@ title: Sized
 fields:
   lead: { type: text, optional: true, sizes: true }
   note: { type: text, optional: true, sizes: [small] }
-  plain: { type: text, optional: true }
+  plain: { type: text, optional: true, refresh: true }
   items:
     type: list
     fields:
