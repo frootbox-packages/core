@@ -203,7 +203,7 @@ final readonly class ImageType implements ReferencesMedia, HasParts, Searchable
     /**
      * Holds the place of an image not chosen yet in the editing mode
      * (decision 0420): a grey picture in the size the field recommends,
-     * 3:2 without a ratio, with a hint to drop a file or to click. As an
+     * 3:2 without a ratio, with a hint to drop, paste or click (decision 0421). As an
      * <img> the theme styles it like every image, so the page shows where
      * the image goes and how large it is. Icon and hint are drawn at the
      * density of the recommendation, so they read at the size the field
@@ -216,7 +216,7 @@ final readonly class ImageType implements ReferencesMedia, HasParts, Searchable
         $height = $recommended->height ?? (int) round($width * 2 / 3);
         // One CSS pixel in the units of the picture.
         $px = ImageRecommendation::DENSITY;
-        $hint = $this->service(Translator::class)->get('Drop an image here or click to choose one');
+        $hint = $this->service(Translator::class)->get('Drop, paste or click to choose an image');
         $icon = min($width, $height) >= 60 * $px;
         $text = $icon && $height >= 100 * $px && mb_strlen($hint) * 6 * $px <= $width * 0.9;
         $middle = $height / 2 - ($text ? 10 * $px : 0);

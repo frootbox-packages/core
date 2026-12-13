@@ -134,7 +134,7 @@ final class CaptionAndCopyrightTest extends NotesTestCase
         $svg = base64_decode($match[1] ?? '', true);
         self::assertIsString($svg);
         self::assertStringStartsWith('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2560 1707">', $svg);
-        self::assertStringContainsString('>Drop an image here or click to choose one</text>', $svg);
+        self::assertStringContainsString('>Drop, paste or click to choose an image</text>', $svg);
     }
 
     public function testAPartTheFieldDoesNotOfferIsAnErrorInTheTemplate(): void
