@@ -111,6 +111,8 @@ final class WritingTest extends NotesTestCase
             ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Wir rösten '], ['type' => 'text', 'text' => 'jeden Tag', 'marks' => [['type' => 'bold']]], ['type' => 'text', 'text' => ' frisch.']]],
         ], \is_array($suggestion->value) ? $suggestion->value['content'] ?? null : null);
         self::assertStringContainsString('<p>Wir rösten jeden Tag.</p>', $this->prompt(), 'The text goes as HTML.');
+        self::assertStringNotContainsString('<script', $suggestion->text, 'The HTML to show comes from the document, not from the answer.');
+        self::assertStringContainsString('<strong>jeden Tag</strong>', $suggestion->text);
         $this->runner()->run(new UpdatePageField($this->page, 'de', 'text', $suggestion->value, self::doc('Wir rösten jeden Tag.'), $this->teaser));
     }
 

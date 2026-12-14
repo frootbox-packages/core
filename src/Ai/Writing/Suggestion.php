@@ -15,7 +15,7 @@ namespace Frootbox\Core\Ai\Writing;
 final readonly class Suggestion
 {
     public function __construct(
-        /** The suggestion as text, for a rich text as HTML */
+        /** The suggestion as text, for a rich text as HTML given out from its value (decision 0430) */
         public string $text,
         /** The value to save as the type of the field stores it, for a rich text its document */
         public mixed $value,

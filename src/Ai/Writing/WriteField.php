@@ -186,7 +186,10 @@ final readonly class WriteField implements Action, Scoped
                 throw self::unfit();
             }
 
-            return new Suggestion($answer, $document);
+            // Shown as the field gives it out, never the answer of the model itself (decision 0430).
+            $html = $type->output($document, $field);
+
+            return new Suggestion(trim($html instanceof Stringable || \is_string($html) ? (string) $html : ''), $document);
         }
 
         $value = 'headline' === $field->type || true !== $field->setting('multiline')
