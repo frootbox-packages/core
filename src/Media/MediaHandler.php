@@ -83,13 +83,18 @@ final readonly class MediaHandler implements RequestHandlerInterface
         $width = (int) $match['width'];
         $height = (int) $match['height'];
         $extension = $match['extension'];
+        // A part of the image at one place (decision 0427).
+        $key = $match['crop'];
+        $crop = '' === $key ? null : Crop::parse($key) ?? throw HttpException::notFound($path);
         [$medium, $private] = $this->find($request, $id, $version) ?? throw HttpException::notFound($path);
+        // The medium as the output sees it, in the size of the part.
+        $shown = $crop?->apply($medium) ?? $medium;
 
         if (
             !$medium->isImage()
             || $medium->isVector()
-            || !$this->urls->isValid($id, $version, $match['name'], $width, $height, $extension, $match['signature'])
-            || !MediaUrls::allows($medium, $width)
+            || !$this->urls->isValid($id, $version, $match['name'], $width, $height, $extension, $match['signature'], $crop)
+            || !MediaUrls::allows($shown, $width)
             || !\in_array($extension, $this->urls->formats($medium), true)
             || ($height > 0 && $height > $width * 4)
         ) {
@@ -109,16 +114,16 @@ final readonly class MediaHandler implements RequestHandlerInterface
         // The original is gone (decision 0424): the error image with 404, so the
         // page keeps its layout and the size comes once the file is back.
         if (!is_file($original)) {
-            return $this->placeholder($medium, $width, $height, $extension)->withStatus(404);
+            return $this->placeholder($shown, $width, $height, $extension)->withStatus(404);
         }
 
         // A HEIC without a driver that reads it (decision 0388): an error image, never
         // kept, so that the real sizes come once the server has Imagick with libheif.
         if (!$this->images->canRead($medium->type)) {
-            return $this->placeholder($medium, $width, $height, $extension);
+            return $this->placeholder($shown, $width, $height, $extension);
         }
 
-        $contents = $this->images->render($original, $width, $height, $medium->focusX, $medium->focusY, $extension);
+        $contents = $this->images->render($original, $width, $height, $shown->focusX, $shown->focusY, $extension, $crop);
 
         if (!$private) {
             $this->files->writePublic($public, $contents, self::TYPES[$extension]);

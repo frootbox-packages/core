@@ -28,6 +28,7 @@ use Frootbox\Core\Http\MiddlewareDispatcher;
 use Frootbox\Core\Http\NotFoundHandler;
 use Frootbox\Core\Media\CreateMediaFolder;
 use Frootbox\Core\Media\CreateMedium;
+use Frootbox\Core\Media\Crop;
 use Frootbox\Core\Media\DeleteMediaFolder;
 use Frootbox\Core\Media\DeleteMedium;
 use Frootbox\Core\Media\DiscardMedium;
@@ -70,6 +71,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Symfony\Component\Console\Tester\CommandTester;
 
 #[CoversClass(CreateMedium::class)]
+#[CoversClass(Crop::class)]
 #[CoversClass(UpdateMedium::class)]
 #[CoversClass(DeleteMedium::class)]
 #[CoversClass(ShowMedium::class)]
@@ -460,6 +462,64 @@ final class MediaTest extends NotesTestCase
         self::assertSame([800, 800, 400, 0], Images::crop(1200, 800, 1.0, 1000, 500));
         self::assertSame([800, 800, 200, 0], Images::crop(1200, 800, 1.0, 500, 500));
         self::assertSame([1200, 675, 0, 125], Images::crop(1200, 800, 16 / 9, 500, 1000));
+    }
+
+    public function testShowsOnlyThePartOfThePlaceAndKeepsTheOriginal(): void
+    {
+        // Left half orange, right half black (image()).
+        $medium = $this->medium('panorama.jpg', 2000, 1000);
+        $page = $this->runner()->run(new CreatePage('acme/base/Page', ['de' => ['title' => 'Start', 'content' => ['fields' => ['heading' => 'Bild'], 'areas' => ['main' => [
+            ['block' => 'acme/media/Gallery', 'fields' => ['cover' => ['media' => $medium->id, 'crop' => ['x' => 0.5, 'y' => 0, 'width' => 0.5, 'height' => 1]]]],
+        ]]]]]))->id;
+        $this->runner()->run(new PublishPages([$page]));
+
+        $html = $this->startPage(false);
+        // The part is 1000 × 1000, so the ladder ends at 960; 16:9 of the field is cut from the part.
+        self::assertSame(1, preg_match('#<img src="(/media/' . $medium->id . '/1/panorama-960x540-c5000_0_5000_10000-[0-9a-f]{16}\.jpg)" srcset="[^"]+ 960w" sizes="50vw" width="960" height="540" #', $html, $match));
+        self::assertStringNotContainsString('1280w', $html);
+
+        $response = $this->deliver($match[1]);
+        self::assertSame(200, $response->getStatusCode());
+        $image = imagecreatefromstring((string) $response->getBody());
+        self::assertNotFalse($image);
+        self::assertSame([960, 540], [imagesx($image), imagesy($image)]);
+        self::assertLessThan(60, imagecolorat($image, 480, 270) >> 16 & 0xFF, 'Only the black right half is left.');
+
+        // The part belongs to the signature, an altered one is not delivered.
+        self::assertSame(404, $this->deliver(str_replace('-c5000_0_5000_10000-', '-c0_0_5000_10000-', $match[1]))->getStatusCode());
+        self::assertSame(404, $this->deliver(str_replace('-c5000_0_5000_10000-', '-c05000_0_5000_10000-', $match[1]))->getStatusCode());
+
+        // The original and the medium stay as they are.
+        $model = $this->get(Media::class)->getById($medium->id);
+        self::assertSame([2000, 1000, 1], [$model->width, $model->height, $model->version]);
+    }
+
+    public function testAPartCountsLikeASmallerImage(): void
+    {
+        $medium = $this->get(Media::class)->getById($this->medium('portrait.jpg', 1200, 800)->id);
+        $this->runner()->run(new UpdateMedium($medium->id, focusX: 0.25, focusY: 0.5));
+        $medium = $this->get(Media::class)->getById($medium->id);
+
+        self::assertNull(Crop::of(['media' => $medium->id]));
+        self::assertNull(Crop::of(['crop' => ['x' => 0, 'y' => 0, 'width' => 1, 'height' => 1]]), 'The whole image is no part.');
+        self::assertNull(Crop::of(['crop' => ['x' => 0, 'y' => 0, 'width' => 'half', 'height' => 1]]));
+
+        $crop = Crop::of(['crop' => ['x' => 0.1, 'y' => 0.25, 'width' => 0.5, 'height' => 0.5]]);
+        self::assertNotNull($crop);
+        self::assertSame('1000_2500_5000_5000', $crop->key());
+        self::assertSame([600, 400, 120, 200], $crop->box(1200, 800));
+
+        $part = $crop->apply($medium);
+        self::assertSame([600, 400], [$part->width, $part->height]);
+        self::assertSame([300, 500], [$part->focusX, $part->focusY], 'The focus point counts from the part.');
+        $this->runner()->run(new UpdateMedium($medium->id, focusX: 0, focusY: 0.5));
+        self::assertSame(0, $crop->apply($this->get(Media::class)->getById($medium->id))->focusX, 'Outside, it moves to the edge.');
+
+        // Kept inside the image, written only one way.
+        self::assertSame('9900_0_100_10000', Crop::of(['crop' => ['x' => 1, 'y' => 0, 'width' => 0.5, 'height' => 1]])?->key());
+        self::assertSame('1000_2500_5000_5000', Crop::parse('1000_2500_5000_5000')?->key());
+        self::assertNull(Crop::parse('0_0_10000_10000'));
+        self::assertNull(Crop::parse('9000_0_5000_10000'), 'Beyond the edge.');
     }
 
     public function testTheSizesGoUpToTheOriginalWhenItIsClearlyWiderThanTheLastStep(): void

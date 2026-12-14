@@ -19,6 +19,10 @@ use LogicException;
  *
  *     /media/<id>/<version>/<name>-<width>x<height>-<signature>.<extension>
  *
+ * A part of the image at one place (decision 0427) comes after the size,
+ * in ten-thousandths of the original: -c<x>_<y>_<width>_<height>. The
+ * width then counts in the pixels of the part.
+ *
  * The signature is a shortened HMAC with APP_SECRET, so only sizes the
  * website itself asks for can be generated. Widths follow a fixed ladder,
  * a height of 0 keeps the ratio of the original.
@@ -34,7 +38,7 @@ final readonly class MediaUrls
     /** @var list<int> */
     public const array WIDTHS = [160, 320, 480, 640, 960, 1280, 1600, 1920, 2560];
 
-    public const string FILE_PATTERN = '/^(?<name>[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)-(?<width>[1-9][0-9]*)x(?<height>0|[1-9][0-9]*)-(?<signature>[0-9a-f]{16})\.(?<extension>avif|webp|jpg|png)$/';
+    public const string FILE_PATTERN = '/^(?<name>[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)-(?<width>[1-9][0-9]*)x(?<height>0|[1-9][0-9]*)(?:-c(?<crop>' . Crop::KEY_PATTERN . '))?-(?<signature>[0-9a-f]{16})\.(?<extension>avif|webp|jpg|png)$/';
 
     /** A file of a video (decision 0177): "main" for the one of the medium, else the id of the source. */
     public const string VIDEO_PATTERN = '/^(?<name>[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)-(?<source>main|[0-9a-z]{26})-(?<signature>[0-9a-f]{16})\.(?<extension>mp4|webm)$/';
@@ -50,21 +54,24 @@ final readonly class MediaUrls
     ) {}
 
     /**
-     * @param int $height 0 keeps the ratio
+     * @param int       $height 0 keeps the ratio
+     * @param Crop|null $crop   The part of the image (decision 0427)
      */
-    public function url(Medium $medium, int $width, int $height, string $extension): string
+    public function url(Medium $medium, int $width, int $height, string $extension, ?Crop $crop = null): string
     {
         $name = self::name($medium->fileName, $this->languages->default()->code);
+        $part = null === $crop ? '' : '-c' . $crop->key();
 
         return $this->deliver(\sprintf(
-            '%s%s/%d/%s-%dx%d-%s.%s',
+            '%s%s/%d/%s-%dx%d%s-%s.%s',
             self::PREFIX,
             $medium->id,
             $medium->version,
             $name,
             $width,
             $height,
-            $this->signature($medium->id, $medium->version, $name, $width, $height, $extension),
+            $part,
+            $this->signature($medium->id, $medium->version, $name . $part, $width, $height, $extension),
             $extension,
         ));
     }
@@ -127,9 +134,9 @@ final readonly class MediaUrls
         return hash_equals($this->signature($id, $version, $name . '-' . $source, 0, 0, $extension), $signature);
     }
 
-    public function isValid(string $id, int $version, string $name, int $width, int $height, string $extension, string $signature): bool
+    public function isValid(string $id, int $version, string $name, int $width, int $height, string $extension, string $signature, ?Crop $crop = null): bool
     {
-        return hash_equals($this->signature($id, $version, $name, $width, $height, $extension), $signature);
+        return hash_equals($this->signature($id, $version, $name . (null === $crop ? '' : '-c' . $crop->key()), $width, $height, $extension), $signature);
     }
 
     /**

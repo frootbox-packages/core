@@ -25,6 +25,7 @@ use Frootbox\Core\Http\Exception\HttpException;
 use Frootbox\Core\Http\SiteUrl;
 use Frootbox\Core\Http\WelcomeHandler;
 use Frootbox\Core\Language\Languages;
+use Frootbox\Core\Media\Crop;
 use Frootbox\Core\ObjectField\MarkedObjects;
 use Frootbox\Core\Preview\PreviewAccess;
 use Frootbox\Core\Schedule\Scheduler;
@@ -368,7 +369,7 @@ final readonly class PageHandler implements RequestHandlerInterface
      *
      * @param array<mixed> $content
      *
-     * @return array{media: string, alt?: string}|null
+     * @return array{media: string, alt?: string, crop?: array{x: float, y: float, width: float, height: float}}|null
      */
     private static function firstImage(array $content): ?array
     {
@@ -376,8 +377,11 @@ final readonly class PageHandler implements RequestHandlerInterface
 
         if (\is_string($media) && Ulid::isValid($media)) {
             $alt = $content['alt'] ?? null;
+            $image = \is_string($alt) && '' !== $alt ? ['media' => $media, 'alt' => $alt] : ['media' => $media];
+            // The part of the place counts for sharing too (decision 0427).
+            $crop = Crop::of($content);
 
-            return \is_string($alt) && '' !== $alt ? ['media' => $media, 'alt' => $alt] : ['media' => $media];
+            return null === $crop ? $image : [...$image, 'crop' => $crop->toArray()];
         }
 
         foreach ($content as $value) {

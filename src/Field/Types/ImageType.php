@@ -16,6 +16,7 @@ use Frootbox\Core\Field\Sample;
 use Frootbox\Core\Field\Searchable;
 use Frootbox\Core\I18n\Translator;
 use Frootbox\Core\Media\AiOrigin;
+use Frootbox\Core\Media\Crop;
 use Frootbox\Core\Media\Media;
 use Frootbox\Core\Media\MediaDrafts;
 use Frootbox\Core\Media\MediaUrls;
@@ -33,7 +34,13 @@ use Twig\Markup;
  *
  *     {"media": "01J…", "alt": "Optional, else the one of the library",
  *      "decorative": true, "caption": "Only with caption: true",
- *      "copyright": "Optional, else the one of the library"}
+ *      "copyright": "Optional, else the one of the library",
+ *      "crop": {"x": 0.1, "y": 0, "width": 0.5, "height": 0.8}}
+ *
+ * "crop" shows only this part of the image here (decision 0427), as
+ * shares of the original; the medium stays as it is. For the output the
+ * part counts like a smaller image, its focus point counted from the
+ * part. An SVG is always shown whole.
  *
  * "decorative" marks the image as decoration at this place (decision
  * 0384): it gets alt="", whatever the library says. Left out, an SVG
@@ -69,6 +76,8 @@ final readonly class ImageType implements ReferencesMedia, HasParts, Searchable
 
     public const string DECORATIVE = 'decorative';
 
+    public const string CROP = 'crop';
+
     public const string RATIO_PATTERN = '^[1-9][0-9]?:[1-9][0-9]?$';
 
     /** The width of the fallback in <img src>. */
@@ -102,6 +111,17 @@ final readonly class ImageType implements ReferencesMedia, HasParts, Searchable
                 self::DECORATIVE => ['type' => 'boolean'],
                 self::CAPTION => ['type' => 'string', 'maxLength' => 300],
                 self::COPYRIGHT => ['type' => 'string', 'maxLength' => 300],
+                self::CROP => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['x', 'y', 'width', 'height'],
+                    'properties' => [
+                        'x' => ['type' => 'number', 'minimum' => 0, 'maximum' => 1],
+                        'y' => ['type' => 'number', 'minimum' => 0, 'maximum' => 1],
+                        'width' => ['type' => 'number', 'exclusiveMinimum' => 0, 'maximum' => 1],
+                        'height' => ['type' => 'number', 'exclusiveMinimum' => 0, 'maximum' => 1],
+                    ],
+                ],
             ],
         ];
     }
@@ -165,13 +185,16 @@ final readonly class ImageType implements ReferencesMedia, HasParts, Searchable
             return $this->labelled($medium, $this->vector($value, $field, $medium));
         }
 
+        // The part of this place (decision 0427): from here on a smaller image.
+        $crop = Crop::of($value);
+        $medium = $crop?->apply($medium) ?? $medium;
         $urls = $this->service(MediaUrls::class);
         $ratio = self::ratio($field, $medium);
         $widths = MediaUrls::widths($medium);
         $fallback = MediaUrls::fallback($medium);
         $sizes = \is_string($field->setting('sizes')) ? $field->setting('sizes') : '100vw';
         $srcset = static fn(string $extension): string => implode(', ', array_map(
-            static fn(int $width): string => $urls->url($medium, $width, self::height($width, $ratio), $extension) . ' ' . $width . 'w',
+            static fn(int $width): string => $urls->url($medium, $width, self::height($width, $ratio), $extension, $crop) . ' ' . $width . 'w',
             $widths,
         ));
 
@@ -185,7 +208,7 @@ final readonly class ImageType implements ReferencesMedia, HasParts, Searchable
         $width = self::fallbackWidth($widths);
         $height = self::height($width, $ratio);
         $img = Html::open('img', [
-            'src' => $urls->url($medium, $width, $height, $fallback),
+            'src' => $urls->url($medium, $width, $height, $fallback, $crop),
             'srcset' => $srcset($fallback),
             'sizes' => $sizes,
             'width' => $width,

@@ -32,7 +32,7 @@ final class Head
     /**
      * An image of the object for sharing, the value of an image field
      *
-     * @var array{media: string, alt?: string}|null
+     * @var array{media: string, alt?: string, crop?: array{x: float, y: float, width: float, height: float}}|null
      */
     public ?array $image = null;
 

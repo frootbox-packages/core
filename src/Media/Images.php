@@ -383,13 +383,14 @@ final class Images
     }
 
     /**
-     * One size of an image: cut to the ratio of width and height around
-     * the focus point, then scaled. A height of 0 keeps the ratio.
+     * One size of an image: cut to the part of the place first (decision
+     * 0427), then to the ratio of width and height around the focus point,
+     * then scaled. A height of 0 keeps the ratio.
      *
-     * @param int $focusX Thousandths of the width
-     * @param int $focusY Thousandths of the height
+     * @param int $focusX Thousandths of the width, of the part if there is one
+     * @param int $focusY Thousandths of the height, of the part if there is one
      */
-    public function render(string $original, int $width, int $height, int $focusX, int $focusY, string $extension): string
+    public function render(string $original, int $width, int $height, int $focusX, int $focusY, string $extension, ?Crop $crop = null): string
     {
         $size = @getimagesize($original);
 
@@ -398,6 +399,12 @@ final class Images
         }
 
         $image = $this->manager()->decodePath($original);
+
+        if (null !== $crop) {
+            [$partWidth, $partHeight, $left, $top] = $crop->box($image->width(), $image->height());
+            $image->crop($partWidth, $partHeight, $left, $top);
+        }
+
         $sourceWidth = $image->width();
         $sourceHeight = $image->height();
 
