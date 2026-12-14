@@ -13,6 +13,7 @@ use Frootbox\Core\Event\ListenerProvider;
 use Frootbox\Core\Extension\Extensions;
 use Frootbox\Core\Http\Exception\HttpException;
 use Frootbox\Core\Http\SiteUrl;
+use Frootbox\Core\Language\SiteName;
 use Frootbox\Core\Page\CreatePage;
 use Frootbox\Core\Page\PageDetails;
 use Frootbox\Core\Page\PageEditor;
@@ -38,6 +39,7 @@ use Psr\Http\Message\ResponseInterface;
 #[CoversClass(Head::class)]
 #[CoversClass(BuildingHead::class)]
 #[CoversClass(SiteUrl::class)]
+#[CoversClass(SiteName::class)]
 final class PageDeliveryTest extends NotesTestCase
 {
     private const string LAYOUT = 'acme/base/Page';
@@ -168,6 +170,19 @@ final class PageDeliveryTest extends NotesTestCase
         }
     }
 
+    public function testEveryLanguageMayNameTheWebsite(): void
+    {
+        $start = $this->createPage(null, 'Start');
+        $about = $this->createPage($start->id, 'Über uns');
+        $this->runner()->run(new UpdatePage($start->id, ['en' => ['title' => 'Home', 'content' => ['fields' => ['heading' => 'Welcome']]]]));
+        $this->runner()->run(new UpdatePage($about->id, ['en' => ['title' => 'About us', 'slug' => 'about-us', 'content' => ['fields' => ['heading' => 'About us']]]]));
+        $this->runner()->run(new PublishPages([$start->id, $about->id]));
+
+        self::assertStringContainsString('<title>Testsite in English</title>', (string) $this->request('/en')->getBody());
+        self::assertStringContainsString('<title>About us – Testsite in English</title>', (string) $this->request('/en/about-us')->getBody());
+        self::assertStringContainsString('<title>Über uns – Testsite</title>', (string) $this->request('/ueber-uns')->getBody(), 'Without a name of its own "app.name".');
+    }
+
     public function testReservesPathsBelowTheStartPage(): void
     {
         $start = $this->createPage(null, 'Start');
@@ -193,7 +208,7 @@ final class PageDeliveryTest extends NotesTestCase
         return [
             'app' => ['name' => 'Testsite', 'url' => 'https://example.org/'],
             'theme' => 'acme/site',
-            'languages' => ['de' => ['title' => 'Deutsch'], 'en' => ['title' => 'English']],
+            'languages' => ['de' => ['title' => 'Deutsch'], 'en' => ['title' => 'English', 'name' => 'Testsite in English']],
         ];
     }
 

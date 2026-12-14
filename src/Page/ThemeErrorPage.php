@@ -17,6 +17,7 @@ use Frootbox\Core\I18n\Formality;
 use Frootbox\Core\I18n\Translator;
 use Frootbox\Core\I18n\VisitorFormality;
 use Frootbox\Core\Language\Languages;
+use Frootbox\Core\Language\SiteName;
 use Frootbox\Core\Theme\Theme;
 use Frootbox\Core\Theme\ThemeChain;
 use Frootbox\Core\View\Delivery;
@@ -93,7 +94,7 @@ final readonly class ThemeErrorPage implements ErrorPage
             'details' => $showDetails ? new Markup(ErrorDetails::html($throwable, $translate('Technical details')), 'UTF-8') : null,
         ]);
 
-        $head = new Head($language->code, $title . ' – ' . $this->config->string('app.name', 'Frootbox'), direction: $language->direction->value);
+        $head = new Head($language->code, $title . ' – ' . $this->service(SiteName::class)->in($language->code), direction: $language->direction->value);
         $head->add('<meta name="robots" content="noindex">');
 
         return $this->service(Document::class)->render($head, $body, new AssetList(), $request);

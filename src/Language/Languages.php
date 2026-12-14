@@ -21,6 +21,7 @@ use Frootbox\Core\Routing\Router;
  *       de: { title: Deutsch }                    # no prefix
  *       en: { title: English }                    # prefix "en", falls back to de
  *       fr: { title: Français, fallback: false }  # no page without translation
+ *       nl: { title: Nederlands, name: 'Example – Horloges' } # name of the website in nl
  *       # en: { title: English, domain: example.com, prefix: '' }
  *
  * Without the key the website has one language, "en".
@@ -122,7 +123,13 @@ final readonly class Languages
                 throw new ConfigException(\sprintf('The language "%s" in config/app.yaml: "script" must be a code of ISO 15924 in lower case, e.g. "latn" or "arab". Without it the code decides.', $code));
             }
 
-            $languages[] = new Language($code, $title, trim($prefix, '/'), null === $domain ? null : strtolower($domain), false === $fallback ? null : $fallback, null === $direction ? null : Direction::from($direction), $script);
+            $name = $settings['name'] ?? null;
+
+            if (null !== $name && !(\is_string($name) && '' !== trim($name))) {
+                throw new ConfigException(\sprintf('The language "%s" in config/app.yaml: "name" is the name of the website in this language and must be text. Without it "app.name" counts.', $code));
+            }
+
+            $languages[] = new Language($code, $title, trim($prefix, '/'), null === $domain ? null : strtolower($domain), false === $fallback ? null : $fallback, null === $direction ? null : Direction::from($direction), $script, null === $name ? null : trim($name));
         }
 
         return new self($languages, $reserved);

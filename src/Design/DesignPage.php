@@ -18,7 +18,6 @@ use Frootbox\Core\Component\ComponentKind;
 use Frootbox\Core\Component\Components;
 use Frootbox\Core\Component\Instance;
 use Frootbox\Core\Component\Variant;
-use Frootbox\Core\Config\Config;
 use Frootbox\Core\Field\Field;
 use Frootbox\Core\Field\FieldTypes;
 use Frootbox\Core\Heading\Headings;
@@ -27,6 +26,7 @@ use Frootbox\Core\Http\Exception\HttpException;
 use Frootbox\Core\I18n\Translator;
 use Frootbox\Core\Language\Language;
 use Frootbox\Core\Language\Languages;
+use Frootbox\Core\Language\SiteName;
 use Frootbox\Core\Page\EditMode;
 use Frootbox\Core\Preview\PreviewAccess;
 use Frootbox\Core\Theme\Frame;
@@ -119,7 +119,7 @@ final readonly class DesignPage implements RequestHandlerInterface
         private Gate $gate,
         private Catalog $catalog,
         private CurrentContext $context,
-        private Config $config,
+        private SiteName $siteName,
         private LoggerInterface $logger,
         private ResponseFactoryInterface $responses,
         private StreamFactoryInterface $streams,
@@ -164,7 +164,7 @@ final readonly class DesignPage implements RequestHandlerInterface
         $this->jumpMarks->standIn([]);
         $html = self::intoMain($html, $body);
 
-        $head = new Head($language->code, $title . ' – ' . $this->config->string('app.name', 'Frootbox'), direction: $view['direction'] ?? $language->direction->value);
+        $head = new Head($language->code, $title . ' – ' . $this->siteName->in($language->code), direction: $view['direction'] ?? $language->direction->value);
         $head->add('<meta name="robots" content="noindex">');
 
         return $this->responses->createResponse(200)

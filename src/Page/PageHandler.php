@@ -25,6 +25,7 @@ use Frootbox\Core\Http\Exception\HttpException;
 use Frootbox\Core\Http\SiteUrl;
 use Frootbox\Core\Http\WelcomeHandler;
 use Frootbox\Core\Language\Languages;
+use Frootbox\Core\Language\SiteName;
 use Frootbox\Core\Media\Crop;
 use Frootbox\Core\ObjectField\MarkedObjects;
 use Frootbox\Core\Preview\PreviewAccess;
@@ -327,7 +328,7 @@ final readonly class PageHandler implements RequestHandlerInterface
         $title = $page->subpage->title ?? $page->translation->title;
         $body = $this->service(ComponentRenderer::class)->layout($layout, $assets, $title);
 
-        $site = $this->config->string('app.name', 'Frootbox');
+        $site = $this->service(SiteName::class)->in($page->language);
         $base = $this->service(SiteUrl::class)->base($request);
         // A title of its own for search engines is for the page alone, not for its objects (decision 0266).
         $start = $page->isStart() && null === $page->subpage;

@@ -25,6 +25,7 @@ final readonly class Language
      * @param string|null    $fallback  The language whose content is shown where a page has no translation
      * @param Direction|null $direction From the code if not given, e.g. right to left for "ar" (decision 0133)
      * @param string|null    $script    From the code if not given, e.g. "arab" for "ar" (decision 0159)
+     * @param string|null    $name      The name of the website in this language; without it "app.name" (decision 0431)
      */
     public function __construct(
         public string $code,
@@ -34,6 +35,7 @@ final readonly class Language
         public ?string $fallback = null,
         ?Direction $direction = null,
         ?string $script = null,
+        public ?string $name = null,
     ) {
         $this->direction = $direction ?? Direction::of($code);
         $this->script = $script ?? Script::of($code);

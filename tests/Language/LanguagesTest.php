@@ -27,6 +27,8 @@ final class LanguagesTest extends TestCase
         self::assertSame('de', $languages->default()->code);
         self::assertSame(['de', 'de-ch'], $languages->codes());
         self::assertSame('Schweizerdeutsch', $languages->get('de-ch')->title);
+        self::assertNull($languages->get('de')->name);
+        self::assertSame('Musterfirma – Uhren', self::languages(['de' => ['title' => 'Deutsch', 'name' => ' Musterfirma – Uhren ']])->get('de')->name);
         self::assertTrue($languages->has('de'));
         self::assertFalse($languages->has('en'));
     }
@@ -45,6 +47,7 @@ final class LanguagesTest extends TestCase
             'list them by code' => [['de', 'en'], 'must list the languages by code'],
             'empty' => [[], 'must list the languages by code'],
             'no title' => [['de' => []], 'The language "de" in config/app.yaml needs a title'],
+            'empty name' => [['de' => ['title' => 'Deutsch', 'name' => ' ']], '"name" is the name of the website in this language'],
             'bad code' => [['DE' => ['title' => 'Deutsch']], '"DE" in "languages" is not a language code'],
         ];
 
