@@ -106,20 +106,16 @@ final readonly class MediaHandler implements RequestHandlerInterface
 
         $original = $this->files->original($medium->original());
 
+        // The original is gone (decision 0424): the error image with 404, so the
+        // page keeps its layout and the size comes once the file is back.
         if (!is_file($original)) {
-            throw HttpException::notFound($path);
+            return $this->placeholder($medium, $width, $height, $extension)->withStatus(404);
         }
 
         // A HEIC without a driver that reads it (decision 0388): an error image, never
         // kept, so that the real sizes come once the server has Imagick with libheif.
         if (!$this->images->canRead($medium->type)) {
-            $response = $this->responses->createResponse()
-                ->withHeader('Content-Type', self::TYPES[$extension])
-                ->withHeader('Cache-Control', 'no-store')
-                ->withHeader('X-Content-Type-Options', 'nosniff');
-            $response->getBody()->write($this->images->placeholder($width, $height > 0 ? $height : max(1, (int) round($width * $medium->height / max(1, $medium->width))), $extension));
-
-            return $response;
+            return $this->placeholder($medium, $width, $height, $extension);
         }
 
         $contents = $this->images->render($original, $width, $height, $medium->focusX, $medium->focusY, $extension);
@@ -133,6 +129,20 @@ final readonly class MediaHandler implements RequestHandlerInterface
             ->withHeader('Cache-Control', $private ? 'private, no-store' : 'public, max-age=31536000, immutable')
             ->withHeader('X-Content-Type-Options', 'nosniff');
         $response->getBody()->write($contents);
+
+        return $response;
+    }
+
+    /**
+     * The error image in the size asked for, never kept.
+     */
+    private function placeholder(Medium $medium, int $width, int $height, string $extension): ResponseInterface
+    {
+        $response = $this->responses->createResponse()
+            ->withHeader('Content-Type', self::TYPES[$extension])
+            ->withHeader('Cache-Control', 'no-store')
+            ->withHeader('X-Content-Type-Options', 'nosniff');
+        $response->getBody()->write($this->images->placeholder($width, $height > 0 ? $height : max(1, (int) round($width * $medium->height / max(1, $medium->width))), $extension));
 
         return $response;
     }

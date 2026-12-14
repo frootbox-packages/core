@@ -270,6 +270,22 @@ final class MediaTest extends NotesTestCase
         self::assertFileDoesNotExist($this->get(MediaFiles::class)->public(substr($url, \strlen(MediaUrls::PREFIX))));
     }
 
+    public function testShowsAnErrorImageWhileTheOriginalIsMissing(): void
+    {
+        $medium = $this->medium('hafen.jpg', 1200, 800);
+        $this->publishWith($medium->id);
+        $model = $this->get(Media::class)->getById($medium->id);
+        $url = $this->get(MediaUrls::class)->url($model, 640, 0, 'webp');
+        unlink($this->get(MediaFiles::class)->original($model->original()));
+
+        $response = $this->deliver($url);
+        self::assertSame(404, $response->getStatusCode());
+        self::assertSame('image/webp', $response->getHeaderLine('Content-Type'));
+        self::assertSame('no-store', $response->getHeaderLine('Cache-Control'), 'The real size comes once the file is back.');
+        self::assertSame([640, 427], \array_slice((array) getimagesizefromstring((string) $response->getBody()), 0, 2));
+        self::assertFileDoesNotExist($this->get(MediaFiles::class)->public(substr($url, \strlen(MediaUrls::PREFIX))));
+    }
+
     public function testChangesOfAPublicMediumWaitInTheDraft(): void
     {
         $folder = $this->runner()->run(new CreateMediaFolder('Kaffee'));
