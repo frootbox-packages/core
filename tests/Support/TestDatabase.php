@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Frootbox\Core\Tests\Support;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
 
 /**
  * The database the tests run against.
@@ -35,6 +36,32 @@ final class TestDatabase
         foreach ($tables as $table) {
             if ($schemaManager->tablesExist([$table])) {
                 $connection->executeStatement($connection->getDatabasePlatform()->getDropTableSQL($table));
+            }
+        }
+    }
+
+    /**
+     * Drops every table, so the next test starts empty also on MySQL and
+     * MariaDB without a list of tables that forgets a new one. The
+     * database of the tests holds nothing else.
+     */
+    public static function dropAll(Connection $connection): void
+    {
+        $platform = $connection->getDatabasePlatform();
+        $tables = $connection->createSchemaManager()->listTableNames();
+        $mysql = $platform instanceof AbstractMySQLPlatform;
+
+        if ($mysql) {
+            $connection->executeStatement('SET FOREIGN_KEY_CHECKS = 0');
+        }
+
+        try {
+            foreach ($tables as $table) {
+                $connection->executeStatement($platform->getDropTableSQL($connection->quoteSingleIdentifier($table)));
+            }
+        } finally {
+            if ($mysql) {
+                $connection->executeStatement('SET FOREIGN_KEY_CHECKS = 1');
             }
         }
     }

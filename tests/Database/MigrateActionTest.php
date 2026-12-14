@@ -87,10 +87,6 @@ final class MigrateActionTest extends NotesTestCase
         $registry->migrations('Frootbox\Core\Tests\Fixtures\Migrations', \dirname(__DIR__) . '/Fixtures/Migrations', 'acme/fixtures');
     }
 
-    protected function tables(): array
-    {
-        return [Version20261030000000::TABLE];
-    }
 
     protected function config(): array
     {

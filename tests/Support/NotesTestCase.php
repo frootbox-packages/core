@@ -19,15 +19,11 @@ use Frootbox\Core\Action\Runner;
 use Frootbox\Core\Config\Config;
 use Frootbox\Core\Config\Environment;
 use Frootbox\Core\Container\ContainerFactory;
-use Frootbox\Core\Database\MigrationsFactory;
 use Frootbox\Core\Database\Migrator;
 use Frootbox\Core\Extension\ExtensionLoader;
 use Frootbox\Core\Extension\Extensions;
 use Frootbox\Core\Extension\Registry;
-use Frootbox\Core\Page\Pages;
-use Frootbox\Core\Page\PageTranslations;
 use Frootbox\Core\ProjectPaths;
-use Frootbox\Core\Revision\Revisions;
 use Frootbox\Core\Tests\Fixtures\Notes\Notes;
 use Frootbox\Core\Tests\Fixtures\Notes\NotesExtension;
 use Frootbox\Core\Tests\Fixtures\Notes\NoteSource;
@@ -43,8 +39,6 @@ use PHPUnit\Framework\TestCase;
  */
 abstract class NotesTestCase extends TestCase
 {
-    private const array TABLES = ['ai_usage', 'user_identities', 'hub_connections', 'consent_proofs', 'object_fields', 'tag_links', 'tags', 'category_links', 'categories', 'category_groups', 'space_defaults', 'spaces', 'jobs', 'settings', 'search_index', 'comments', 'preview_links', 'site_protection', 'media_usages', 'media_sources', 'media', 'media_texts', 'media_tags', 'media_folders', 'notes', 'sign_in_failures', 'navigations', 'urls', 'redirects', 'not_found', Revisions::TABLE, PageTranslations::TABLE, Pages::TABLE, 'access_tokens', 'visitor_sessions', 'role_assignments', 'roles', 'users', ActionLog::CHANGES, ActionLog::ENTRIES, MigrationsFactory::TABLE];
-
     /** APP_SECRET of the tests, e.g. for signed media addresses. */
     protected const string SECRET = 'test-secret-0123456789abcdef';
 
@@ -70,21 +64,11 @@ abstract class NotesTestCase extends TestCase
         $this->container = ContainerFactory::create($config, new ProjectPaths($this->project->root), $extensions, $registry);
         $this->get(CurrentContext::class)->set(Context::system(Channel::Console));
 
-        TestDatabase::dropTables($this->connection(), ...$this->tables(), ...self::TABLES);
+        TestDatabase::dropAll($this->connection());
         $this->get(Migrator::class)->migrate();
         Outbox::$messages = [];
     }
 
-    /**
-     * Tables of further extensions to drop before and after each test,
-     * e.g. those of a module.
-     *
-     * @return list<string>
-     */
-    protected function tables(): array
-    {
-        return [];
-    }
 
     /**
      * More for the registry, e.g. a kind of store for a test.
@@ -129,7 +113,7 @@ abstract class NotesTestCase extends TestCase
 
     protected function tearDown(): void
     {
-        TestDatabase::dropTables($this->connection(), ...$this->tables(), ...self::TABLES);
+        TestDatabase::dropAll($this->connection());
         $this->connection()->close();
         $this->project->remove();
     }
