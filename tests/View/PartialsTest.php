@@ -36,6 +36,36 @@ final class PartialsTest extends NotesTestCase
         self::assertFalse($loader->exists('@theme/../frootbox.yaml'));
     }
 
+    public function testFindsPartialsOfAnExtensionByItsName(): void
+    {
+        $twig = $this->get(Environment::class);
+
+        self::assertSame(
+            "<p>Beans by news</p>\n|<li>Cups by site</li>\n",
+            $twig->createTemplate("{% include '@acme/news/teaser.twig' with { label: 'Beans' } %}|{% include '@acme/news/list/item.twig' with { label: 'Cups' } %}")->render(),
+            'The partial of the module, unless a theme of the chain overrides it under overrides/acme/news/partials/.',
+        );
+
+        $loader = $twig->getLoader();
+        self::assertStringEndsWith('/news/partials/teaser.twig', $loader->getCacheKey('@acme/news/teaser.twig'));
+        self::assertStringEndsWith('/site/overrides/acme/news/partials/list/item.twig', $loader->getCacheKey('@acme/news/list/item.twig'));
+        self::assertFalse($loader->exists('@acme/news/missing.twig'));
+        self::assertFalse($loader->exists('@acme/news/../frootbox.yaml'));
+        self::assertFalse($loader->exists('@acme/shop/teaser.twig'), 'Only installed extensions have partials.');
+
+        foreach ([
+            '@acme/news/missing.twig' => 'The partial "@acme/news/missing.twig" does not exist. Looked in partials/ of acme/news and in overrides/acme/news/partials/ of the themes.',
+            '@acme/shop/teaser.twig' => 'The partial "@acme/shop/teaser.twig" belongs to the extension acme/shop, which is not installed.',
+        ] as $name => $message) {
+            try {
+                $loader->getSourceContext($name);
+                self::fail($name . ' was found.');
+            } catch (LoaderError $error) {
+                self::assertSame($message, $error->getRawMessage());
+            }
+        }
+    }
+
     public function testTranslatesTextsOfTheThemeIntoTheLanguageOfThePage(): void
     {
         $twig = $this->get(Environment::class);
@@ -69,7 +99,7 @@ final class PartialsTest extends NotesTestCase
 
     protected function extensions(): Extensions
     {
-        return FixtureSite::extensions('base', 'site');
+        return FixtureSite::extensions('base', 'site', 'news');
     }
 
     protected function config(): array
