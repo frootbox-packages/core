@@ -20,7 +20,7 @@ use Frootbox\Core\I18n\Translator;
  *
  * @implements Action<TestResult>
  */
-#[AsAction('ai.test', 'Sends a very small request to the AI provider to check its key and model, and returns the answer, the tokens, the cost in US dollars and the time it took', permission: 'settings.update', undoable: false)]
+#[AsAction('ai.test', 'Sends a very small request to the AI provider to check its key and model, and returns the answer, the tokens, the cost in US dollars and the time it took', permission: 'settings.update', undoable: false, transactional: false)]
 final readonly class TestAi implements Action
 {
     public const string FEATURE = 'test';

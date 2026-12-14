@@ -27,7 +27,7 @@ use Frootbox\Database\Ulid;
  *
  * @implements Action<SearchSnippet>
  */
-#[AsAction('ai.page-snippet', 'Suggests a title and a description for search engines from the draft of a page with the AI. Changes nothing; page.update saves them as seoTitle and description', permission: 'ai.use', undoable: false)]
+#[AsAction('ai.page-snippet', 'Suggests a title and a description for search engines from the draft of a page with the AI. Changes nothing; page.update saves them as seoTitle and description', permission: 'ai.use', undoable: false, transactional: false)]
 final readonly class WriteSearchSnippet implements Action, Scoped
 {
     public const string NAME = 'ai.page-snippet';

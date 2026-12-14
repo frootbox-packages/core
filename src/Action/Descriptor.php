@@ -80,8 +80,9 @@ final class Descriptor
             throw new DefinitionException(\sprintf('%s cannot be for preview links and public or signedIn at once.', $class));
         }
 
-        if ($info instanceof AsAction && !$info->transactional && (!str_starts_with($info->name, 'system.') || $info->undoable)) {
-            throw new DefinitionException(\sprintf('%s may only run without a transaction as a system.* action with "undoable: false" (decision 0277).', $class));
+        // The AI changes nothing and must not hold the database while the model thinks (decision 0432).
+        if ($info instanceof AsAction && !$info->transactional && ((!str_starts_with($info->name, 'system.') && !str_starts_with($info->name, 'ai.')) || $info->undoable)) {
+            throw new DefinitionException(\sprintf('%s may only run without a transaction as a system.* or ai.* action with "undoable: false" (decisions 0277, 0432).', $class));
         }
 
         if (!$reflection->hasMethod('handle') || !$reflection->getMethod('handle')->isPublic() || $reflection->getMethod('handle')->isStatic()) {

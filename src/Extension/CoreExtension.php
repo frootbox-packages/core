@@ -31,6 +31,7 @@ use Frootbox\Core\Action\ListActionLog;
 use Frootbox\Core\Action\PruneOnSchedule;
 use Frootbox\Core\Action\Undo\UndoAction;
 use Frootbox\Core\Ai\AiSettings;
+use Frootbox\Core\Ai\Chat\ChatWithAi;
 use Frootbox\Core\Ai\PricesOnSchedule;
 use Frootbox\Core\Ai\ShowAiStatus;
 use Frootbox\Core\Ai\ShowAiUsage;
@@ -161,6 +162,7 @@ use Frootbox\Core\Mail\MailSettings;
 use Frootbox\Core\Mail\SendMail;
 use Frootbox\Core\Mail\SendTestMail;
 use Frootbox\Core\Mail\ShowMailStatus;
+use Frootbox\Core\Mcp\FindActions;
 use Frootbox\Core\Mcp\McpHandler;
 use Frootbox\Core\Media\AddMediaSource;
 use Frootbox\Core\Media\CreateMediaFolder;
@@ -563,6 +565,10 @@ final class CoreExtension implements Extension
         $registry->action(WriteField::class);
         $registry->action(WriteAltText::class);
         $registry->action(WriteSearchSnippet::class);
+
+        // The assistant: one round per action, the client runs the tools (decision 0432).
+        $registry->action(ChatWithAi::class);
+        $registry->query(FindActions::class);
 
         // The connection to the hub, frootbox.de (decision 0284).
         $registry->post(HubCallbackHandler::ROUTE, HubCallbackHandler::class, 'hub.callback');

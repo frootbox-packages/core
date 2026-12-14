@@ -10,6 +10,7 @@ namespace Frootbox\Core\Tests\Fixtures\Ai;
 
 use Frootbox\Core\Ai\AiException;
 use Frootbox\Core\Ai\Model;
+use Frootbox\Core\Ai\Part;
 use Frootbox\Core\Ai\Prices;
 use Frootbox\Core\Ai\ProviderClient;
 use Frootbox\Core\Ai\Request;
@@ -33,6 +34,11 @@ final class FakeAi implements ProviderClient
     /** The text of the next answer, null for "Hallo Welt." */
     public static ?string $answer = null;
 
+    /** @var list<Part>|null The parts of the next answer, e.g. tool calls; before $answer */
+    public static ?array $parts = null;
+
+    public static StopReason $stop = StopReason::Done;
+
     /** @var list<Request> */
     public static array $requests = [];
 
@@ -42,6 +48,8 @@ final class FakeAi implements ProviderClient
         self::$usage = null;
         self::$failure = null;
         self::$answer = null;
+        self::$parts = null;
+        self::$stop = StopReason::Done;
         self::$requests = [];
     }
 
@@ -75,6 +83,8 @@ final class FakeAi implements ProviderClient
 
         $last = array_last($usage);
 
-        return new Response(null === self::$answer ? [new Text('Hallo '), new Text('Welt.')] : [new Text(self::$answer)], StopReason::Done, $usage, null === $last ? 'fake-large' : $last->model);
+        $parts = self::$parts ?? (null === self::$answer ? [new Text('Hallo '), new Text('Welt.')] : [new Text(self::$answer)]);
+
+        return new Response($parts, self::$stop, $usage, null === $last ? 'fake-large' : $last->model);
     }
 }

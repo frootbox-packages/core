@@ -29,7 +29,7 @@ use Throwable;
  *
  * @implements Action<Suggestion>
  */
-#[AsAction('ai.alt-text', 'Suggests an alternative text for an image with the AI, which sees a smaller copy of it. Changes nothing; media.update saves the text', permission: 'ai.use', undoable: false)]
+#[AsAction('ai.alt-text', 'Suggests an alternative text for an image with the AI, which sees a smaller copy of it. Changes nothing; media.update saves the text', permission: 'ai.use', undoable: false, transactional: false)]
 final readonly class WriteAltText implements Action
 {
     public const string NAME = 'ai.alt-text';

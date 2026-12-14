@@ -37,7 +37,7 @@ use Stringable;
  *
  * @implements Action<Suggestion>
  */
-#[AsAction('ai.field-write', 'Suggests a new text for a headline, text or rich text field of a page with the AI: rephrase, shorten, expand, correct, translate from another language of the page or follow an own instruction, also to draft an empty field. Changes nothing; page.update-field saves the suggestion', permission: 'ai.use', undoable: false)]
+#[AsAction('ai.field-write', 'Suggests a new text for a headline, text or rich text field of a page with the AI: rephrase, shorten, expand, correct, translate from another language of the page or follow an own instruction, also to draft an empty field. Changes nothing; page.update-field saves the suggestion', permission: 'ai.use', undoable: false, transactional: false)]
 final readonly class WriteField implements Action, Scoped
 {
     public const string NAME = 'ai.field-write';

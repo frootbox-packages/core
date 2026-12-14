@@ -60,7 +60,7 @@ final class MigrateWithoutBackupTest extends NotesTestCase
     public function testOnlySystemActionsThatCannotBeUndoneRunWithoutATransaction(): void
     {
         $this->expectException(DefinitionException::class);
-        $this->expectExceptionMessage('may only run without a transaction as a system.* action with "undoable: false"');
+        $this->expectExceptionMessage('may only run without a transaction as a system.* or ai.* action with "undoable: false"');
 
         Descriptor::of(WithoutTransaction::class);
     }
