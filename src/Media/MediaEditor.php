@@ -75,6 +75,7 @@ final readonly class MediaEditor
 
         // The same file is already in the library: no second copy (decision 0146).
         if (null !== $same) {
+            $this->restore($same, $hash, $path, $this->uploads->name($upload), $maxEdge);
             $this->uploads->remove($upload);
 
             return $this->details($same, existing: true);
@@ -703,6 +704,31 @@ final readonly class MediaEditor
     /**
      * The medium with this file, published or in a draft (decisions 0146, 0147).
      */
+    /**
+     * The same file again for a medium whose original is gone (decision
+     * 0425), e.g. after a move without all files: it becomes the original
+     * once more, so the sizes come again.
+     */
+    private function restore(Medium $medium, string $hash, string $path, string $name, ?int $maxEdge): void
+    {
+        $draft = $this->drafts->of($medium->id)['file'] ?? null;
+        $file = null !== $draft && $hash === $draft['hash'] ? $draft['name'] : $medium->original();
+
+        if (null !== $this->files->size($file)) {
+            return;
+        }
+
+        $facts = $this->prepare($path, $this->files->target($file), $medium->kind(), $name, $maxEdge);
+
+        if ($facts instanceof Message) {
+            $this->files->drop($file);
+
+            return;
+        }
+
+        $this->files->keep($file, $facts['type'], self::keepLocal($facts['type']));
+    }
+
     private function withHash(string $hash): ?Medium
     {
         $medium = $this->media->fetchOne(['where' => ['hash' => $hash]]);

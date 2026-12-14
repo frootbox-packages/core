@@ -270,9 +270,12 @@ final class MediaTest extends NotesTestCase
         self::assertFileDoesNotExist($this->get(MediaFiles::class)->public(substr($url, \strlen(MediaUrls::PREFIX))));
     }
 
-    public function testShowsAnErrorImageWhileTheOriginalIsMissing(): void
+    public function testShowsAnErrorImageWhileTheOriginalIsMissingAndTakesTheSameFileBack(): void
     {
-        $medium = $this->medium('hafen.jpg', 1200, 800);
+        $file = $this->image(1200, 800);
+        $copy = $file . '.copy.jpg';
+        copy($file, $copy);
+        $medium = $this->runner()->run(new CreateMedium($this->receive($file, 'hafen.jpg')['upload']));
         $this->publishWith($medium->id);
         $model = $this->get(Media::class)->getById($medium->id);
         $url = $this->get(MediaUrls::class)->url($model, 640, 0, 'webp');
@@ -284,6 +287,14 @@ final class MediaTest extends NotesTestCase
         self::assertSame('no-store', $response->getHeaderLine('Cache-Control'), 'The real size comes once the file is back.');
         self::assertSame([640, 427], \array_slice((array) getimagesizefromstring((string) $response->getBody()), 0, 2));
         self::assertFileDoesNotExist($this->get(MediaFiles::class)->public(substr($url, \strlen(MediaUrls::PREFIX))));
+
+        // The same file again, e.g. pasted onto the field: it is the original once more (decision 0425).
+        $again = $this->runner()->run(new CreateMedium($this->receive($copy, 'hafen.jpg')['upload']));
+        self::assertSame($medium->id, $again->id);
+        self::assertTrue($again->existing);
+        $response = $this->deliver($url);
+        self::assertSame(200, $response->getStatusCode());
+        self::assertStringContainsString('immutable', $response->getHeaderLine('Cache-Control'));
     }
 
     public function testChangesOfAPublicMediumWaitInTheDraft(): void
